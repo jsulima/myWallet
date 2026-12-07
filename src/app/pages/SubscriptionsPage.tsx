@@ -1,11 +1,10 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 // Subscription Page Component
 import { Plus, RefreshCcw, Calendar, Trash2, Edit2, Play, Pause, ChevronRight, History, Wallet, Info, CreditCard, Check, X } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardHeader, CardTitle } from '../components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
+import { Dialog, DialogContent } from '../components/ui/dialog';
 import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Badge } from '../components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
@@ -19,6 +18,7 @@ import { format, parseISO, startOfMonth, endOfMonth, addDays, addWeeks, addMonth
 import { formatAmount } from '../components/ui/utils';
 import { transactionApi } from '../services/api';
 import { cn } from '../components/ui/utils';
+import { SubscriptionFormDialog } from '../components/SubscriptionFormDialog';
 
 export default function SubscriptionsPage() {
   const { t } = useTranslation();
@@ -45,25 +45,44 @@ export default function SubscriptionsPage() {
   });
   const [viewTab, setViewTab] = useState('relevant');
 
-  const [formData, setFormData] = useState({
-    name: '',
-    amount: '',
-    currency: 'USD',
-    frequency: 'MONTHLY',
-    startDate: new Date().toISOString().split('T')[0],
-    nextPaymentDate: new Date().toISOString().split('T')[0],
-    categoryId: '',
-    walletId: '',
-    note: '',
-  });
+  // Scroll & focus retention refs
+  const savedScrollYRef = useRef<number>(0);
+  const triggerElementRef = useRef<HTMLElement | null>(null);
 
-  const convertToUSD = (amount: number, currency: string) => {
+  const saveScrollPosition = useCallback((triggerEl?: HTMLElement | null) => {
+    savedScrollYRef.current = window.scrollY || document.documentElement.scrollTop || 0;
+    if (triggerEl) {
+      triggerElementRef.current = triggerEl;
+    }
+  }, []);
+
+  const restoreScrollAndFocus = useCallback(() => {
+    const targetY = savedScrollYRef.current;
+    const targetEl = triggerElementRef.current;
+    if (targetEl && typeof targetEl.focus === 'function') {
+      targetEl.focus({ preventScroll: true });
+    }
+    window.scrollTo({ top: targetY, behavior: 'instant' });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: 'instant' });
+    });
+  }, []);
+
+  // O(1) lookup maps
+  const walletsMap = useMemo(() => new Map(wallets.map(w => [w.id, w])), [wallets]);
+  const categoriesMap = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories]);
+  const ratesMap = useMemo(
+    () => new Map((rates || []).map(r => [`${r.from}_${r.to}`, r.rate])),
+    [rates]
+  );
+
+  const convertToUSD = useCallback((amount: number, currency: string) => {
     if (currency === 'USD') return amount;
-    const rateEntry = (rates || []).find(r => r.from === currency && r.to === 'USD');
-    if (rateEntry) return amount * rateEntry.rate;
+    const rate = ratesMap.get(`${currency}_USD`);
+    if (rate) return amount * rate;
     if (currency === 'UAH') return amount / 40;
     return amount;
-  };
+  }, [ratesMap]);
 
   const countOccurrences = (startDateStr: string, frequency: string, periodStart: Date, periodEnd: Date) => {
     let count = 0;
@@ -117,7 +136,7 @@ export default function SubscriptionsPage() {
     });
 
     const totalSpentUSD = periodSubTransactions.reduce((acc, t) => {
-      const wallet = wallets.find(w => w.id === t.walletId);
+      const wallet = walletsMap.get(t.walletId);
       return acc + convertToUSD(t.amount, wallet?.currency || 'USD');
     }, 0);
 
@@ -163,7 +182,7 @@ export default function SubscriptionsPage() {
       paidSubIds,
       isAllTime,
     };
-  }, [periodRange, transactions, wallets, subscriptions, rates, selectedPeriodId]);
+  }, [periodRange, transactions, walletsMap, subscriptions, convertToUSD, selectedPeriodId]);
 
   const filteredSubscriptions = useMemo(() => {
     if (viewTab === 'all') return subscriptions;
@@ -171,7 +190,7 @@ export default function SubscriptionsPage() {
     const { start, end } = periodRange;
     return subscriptions.filter(sub => {
       // Relevant if it has a payment in this period
-      const hasPayment = stats.periodTransactions.some(t => t.subscriptionId === sub.id);
+      const hasPayment = stats.paidSubIds.has(sub.id);
       
       // OR if its next payment date falls within this period (only for active subscriptions)
       let isDue = false;
@@ -182,79 +201,32 @@ export default function SubscriptionsPage() {
 
       return hasPayment || isDue;
     });
-  }, [viewTab, subscriptions, periodRange, stats.periodTransactions]);
+  }, [viewTab, subscriptions, periodRange, stats.paidSubIds]);
 
-  const resetForm = () => {
-    const today = new Date().toISOString().split('T')[0];
-    setFormData({
-      name: '',
-      amount: '',
-      currency: 'USD',
-      frequency: 'MONTHLY',
-      startDate: today,
-      nextPaymentDate: today,
-      categoryId: '',
-      walletId: wallets.length > 0 ? wallets[0].id : '',
-      note: '',
-    });
+  const handleOpenCreate = (triggerEl?: HTMLElement | null) => {
+    saveScrollPosition(triggerEl);
     setEditingSub(null);
+    setIsOpen(true);
   };
 
   const handleEdit = (sub: Subscription) => {
     setEditingSub(sub);
-    setFormData({
-      name: sub.name,
-      amount: sub.amount.toString(),
-      currency: sub.currency,
-      frequency: sub.frequency,
-      startDate: sub.startDate.split('T')[0],
-      nextPaymentDate: sub.nextPaymentDate.split('T')[0],
-      categoryId: sub.categoryId || '',
-      walletId: sub.walletId,
-      note: sub.note || '',
-    });
     setIsOpen(true);
     setDetailsOpen(false);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.walletId) {
-      toast.error(t('wallet.selectWallet', "Please select a wallet"));
-      return;
+  const handleFormSubmit = async (
+    payload: Omit<Subscription, 'id' | 'status'> & { nextPaymentDate?: string },
+    editingSubId?: string
+  ) => {
+    if (editingSubId) {
+      await updateSubscription(editingSubId, payload);
+      toast.success(t('subscriptions.successUpdate'));
+    } else {
+      await addSubscription(payload);
+      toast.success(t('subscriptions.successCreate'));
     }
-    setIsLoading(true);
-
-    try {
-      const payload: any = {
-        name: formData.name,
-        amount: parseFloat(formData.amount),
-        currency: formData.currency,
-        frequency: formData.frequency as Subscription['frequency'],
-        startDate: new Date(formData.startDate).toISOString(),
-        categoryId: formData.categoryId || undefined,
-        walletId: formData.walletId,
-        note: formData.note || undefined,
-      };
-
-      if (editingSub) {
-        // Include manually set nextPaymentDate on edit
-        if (formData.nextPaymentDate) {
-          payload.nextPaymentDate = new Date(formData.nextPaymentDate).toISOString();
-        }
-        await updateSubscription(editingSub.id, payload);
-        toast.success(t('subscriptions.successUpdate'));
-      } else {
-        await addSubscription(payload);
-        toast.success(t('subscriptions.successCreate'));
-      }
-      setIsOpen(false);
-      resetForm();
-    } catch (error: any) {
-      toast.error(error.message || t('subscriptions.failSave'));
-    } finally {
-      setIsLoading(false);
-    }
+    setEditingSub(null);
   };
 
   const handleDelete = (id: string) => {
@@ -317,7 +289,8 @@ export default function SubscriptionsPage() {
     }
   };
 
-  const openDetails = (sub: Subscription) => {
+  const openDetails = (sub: Subscription, triggerEl?: HTMLElement | null) => {
+    saveScrollPosition(triggerEl);
     setSelectedSub(sub);
     setDetailsOpen(true);
     setEditingTxId(null);
@@ -386,176 +359,26 @@ export default function SubscriptionsPage() {
             <h1 className="text-4xl font-black tracking-tight text-slate-900 drop-shadow-sm">{t('subscriptions.title')}</h1>
             <p className="text-slate-500 font-medium">{t('subscriptions.subtitle')}</p>
           </div>
-          <Dialog open={isOpen} onOpenChange={(open) => {
+          <Button
+            size="lg"
+            onClick={(e) => handleOpenCreate(e.currentTarget)}
+            className="shadow-xl bg-indigo-600 hover:bg-indigo-700 transition-all transform hover:scale-105 rounded-2xl h-14 px-8 font-bold gap-2"
+          >
+            <Plus className="h-5 w-5 stroke-[3px]" />
+            {t('subscriptions.addSubscription')}
+          </Button>
+          <SubscriptionFormDialog
+            open={isOpen}
+            onOpenChange={(open) => {
               setIsOpen(open);
-              if (!open) resetForm();
-          }}>
-            <DialogTrigger asChild>
-              <Button size="lg" className="shadow-xl bg-indigo-600 hover:bg-indigo-700 transition-all transform hover:scale-105 rounded-2xl h-14 px-8 font-bold gap-2">
-                <Plus className="h-5 w-5 stroke-[3px]" />
-                {t('subscriptions.addSubscription')}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] rounded-[2rem] border-none shadow-2xl">
-              <DialogHeader>
-                <DialogTitle className="text-2xl font-black text-slate-900">{editingSub ? t('subscriptions.editSubscription') : t('subscriptions.createSubscription')}</DialogTitle>
-                <DialogDescription className="font-medium text-slate-500">
-                  {t('subscriptions.addDescription', "Enter the details for your recurring subscription service.")}
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-6 pt-6">
-                <div className="space-y-2">
-                  <Label htmlFor="name" className="text-sm font-bold text-slate-700 ml-1">{t('subscriptions.name')}</Label>
-                  <Input 
-                    id="name" 
-                    placeholder={t('subscriptions.namePlaceholder')}
-                    value={formData.name} 
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })} 
-                    className="h-12 rounded-xl bg-slate-50 border-slate-200 focus:ring-indigo-500 transition-all font-medium"
-                    required 
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="amount" className="text-sm font-bold text-slate-700 ml-1">{t('subscriptions.amount')}</Label>
-                    <Input 
-                      id="amount" 
-                      type="number" 
-                      step="0.01" 
-                      placeholder="0.00"
-                      value={formData.amount} 
-                      onChange={(e) => setFormData({ ...formData, amount: e.target.value })} 
-                      className="h-12 rounded-xl bg-slate-50 border-slate-200 font-medium"
-                      required 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="currency" className="text-sm font-bold text-slate-700 ml-1">{t('wallet.currency', "Currency")}</Label>
-                    <Select value={formData.currency} onValueChange={(v) => setFormData({ ...formData, currency: v })}>
-                      <SelectTrigger id="currency" className="h-12 rounded-xl bg-slate-50 border-slate-200 font-medium">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl border-slate-100 shadow-xl">
-                        <SelectItem value="USD">USD ($)</SelectItem>
-                        <SelectItem value="UAH">UAH (₴)</SelectItem>
-                        <SelectItem value="EUR">EUR (€)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="frequency" className="text-sm font-bold text-slate-700 ml-1">{t('subscriptions.frequency')}</Label>
-                    <Select value={formData.frequency} onValueChange={(v) => setFormData({ ...formData, frequency: v })}>
-                      <SelectTrigger id="frequency" className="h-12 rounded-xl bg-slate-50 border-slate-200 font-medium">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl border-slate-100 shadow-xl">
-                        <SelectItem value="DAILY">{t('subscriptions.daily')}</SelectItem>
-                        <SelectItem value="WEEKLY">{t('subscriptions.weekly')}</SelectItem>
-                        <SelectItem value="MONTHLY">{t('subscriptions.monthly')}</SelectItem>
-                        <SelectItem value="YEARLY">{t('subscriptions.yearly')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="startDate" className="text-sm font-bold text-slate-700 ml-1">{t('subscriptions.startDate')}</Label>
-                    <Input 
-                      id="startDate" 
-                      type="date"
-                      value={formData.startDate} 
-                      onChange={(e) => setFormData({ ...formData, startDate: e.target.value })} 
-                      className="h-12 rounded-xl bg-slate-50 border-slate-200 font-medium"
-                      required 
-                    />
-                  </div>
-                </div>
-
-                {editingSub && editingSub.status === 'ACTIVE' && (
-                  <div className="space-y-2 p-4 rounded-xl bg-indigo-50 border border-indigo-100">
-                    <div className="flex items-center justify-between mb-1">
-                      <Label htmlFor="nextPaymentDate" className="text-sm font-bold text-indigo-700 ml-1">
-                        {t('subscriptions.nextPaymentDate', 'Next Payment Date')}
-                      </Label>
-                      <span className="text-xs text-indigo-500 font-medium">
-                        {t('subscriptions.manualOverride', 'Manual override')}
-                      </span>
-                    </div>
-                    <Input 
-                      id="nextPaymentDate" 
-                      type="date"
-                      value={formData.nextPaymentDate || ''} 
-                      onChange={(e) => setFormData({ ...formData, nextPaymentDate: e.target.value })} 
-                      className="h-12 rounded-xl bg-white border-indigo-200 font-medium focus:ring-indigo-500"
-                    />
-                    <p className="text-xs text-indigo-500 ml-1">
-                      {t('subscriptions.nextPaymentHint', 'Override the automatically calculated next due date.')}
-                    </p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                      <Label htmlFor="categoryId" className="text-sm font-bold text-slate-700 ml-1">{t('transactions.category', "Category")}</Label>
-                      <Select 
-                        value={formData.categoryId} 
-                        onValueChange={(val) => setFormData({ ...formData, categoryId: val })}
-                      >
-                        <SelectTrigger id="categoryId" className="h-12 rounded-xl bg-slate-50 border-slate-200 font-medium">
-                          <SelectValue placeholder={t('transactions.selectCategory', "Select category")} />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl border-slate-100 shadow-xl">
-                          {categories.filter(c => c.type === 'EXPENSE').map(c => (
-                            <SelectItem key={c.id} value={c.id}>
-                              <div className="flex items-center gap-2">
-                                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: c.color }} />
-                                {c.name}
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                  </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="walletId" className="text-sm font-bold text-slate-700 ml-1">{t('transactions.wallet', "Wallet")}</Label>
-                      <Select 
-                        value={formData.walletId} 
-                        onValueChange={(val) => setFormData({ ...formData, walletId: val })}
-                        required
-                      >
-                        <SelectTrigger id="walletId" className="h-12 rounded-xl bg-slate-50 border-slate-200 font-medium">
-                          <SelectValue placeholder={t('transactions.selectWallet', "Select wallet")} />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl border-slate-100 shadow-xl">
-                          {wallets.map(w => (
-                            <SelectItem key={w.id} value={w.id}>
-                              {w.name} ({formatAmount(w.balance)} {w.currency})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="note" className="text-sm font-bold text-slate-700 ml-1">{t('budget.note', "Note")}</Label>
-                  <Input 
-                    id="note" 
-                    placeholder={t('budget.notePlaceholder', "Optional note")}
-                    value={formData.note} 
-                    onChange={(e) => setFormData({ ...formData, note: e.target.value })} 
-                    className="h-12 rounded-xl bg-slate-50 border-slate-200 font-medium"
-                  />
-                </div>
-
-                <Button type="submit" className="w-full h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 shadow-lg text-lg font-black tracking-tight" disabled={isLoading}>
-                  {isLoading ? t('common.saving', "Saving...") : editingSub ? t('common.saveChanges', "Save Changes") : t('subscriptions.createSubscription')}
-                </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+              if (!open) setEditingSub(null);
+            }}
+            editingSub={editingSub}
+            categories={categories}
+            wallets={wallets}
+            onSubmit={handleFormSubmit}
+            onCloseAutoFocus={restoreScrollAndFocus}
+          />
         </div>
 
         {/* Filter Bar & Quick Stats */}
@@ -697,7 +520,7 @@ export default function SubscriptionsPage() {
                         <TableRow 
                           key={sub.id} 
                           className="group cursor-pointer hover:bg-indigo-50/30 transition-all border-slate-50 h-20"
-                          onClick={() => openDetails(sub)}
+                          onClick={(e) => openDetails(sub, e.currentTarget)}
                         >
                           <TableCell className="pl-8">
                             <div className="flex items-center gap-4">
@@ -709,7 +532,7 @@ export default function SubscriptionsPage() {
                               </div>
                               <div className="flex flex-col">
                                 <span className="font-black text-slate-900 text-base">{sub.name}</span>
-                                <span className="text-xs font-bold text-slate-400 uppercase tracking-tight">{wallets.find(w => w.id === sub.walletId)?.name}</span>
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-tight">{walletsMap.get(sub.walletId)?.name}</span>
                               </div>
                             </div>
                           </TableCell>
@@ -726,8 +549,8 @@ export default function SubscriptionsPage() {
                           <TableCell>
                             {sub.categoryId ? (
                               <Badge variant="outline" className="rounded-lg bg-slate-50 border-slate-200 text-slate-600 font-bold text-xs gap-1.5 px-3 h-8">
-                                <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: categories.find(c => c.id === sub.categoryId)?.color }} />
-                                {categories.find(c => c.id === sub.categoryId)?.name}
+                                <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: categoriesMap.get(sub.categoryId)?.color }} />
+                                {categoriesMap.get(sub.categoryId)?.name}
                               </Badge>
                             ) : (
                               <span className="text-slate-300 font-bold text-xs">—</span>
@@ -796,7 +619,7 @@ export default function SubscriptionsPage() {
             </div>
             <h3 className="text-3xl font-black text-slate-900 mb-3">{t('subscriptions.noSubscriptions')}</h3>
             <p className="text-slate-500 max-w-sm mb-12 font-semibold text-lg">{t('subscriptions.subtitle')}</p>
-            <Button onClick={() => setIsOpen(true)} size="lg" className="rounded-2xl shadow-2xl h-16 px-12 font-black text-xl bg-indigo-600 hover:bg-indigo-700 transform hover:scale-105 transition-all gap-3">
+            <Button onClick={(e) => handleOpenCreate(e.currentTarget)} size="lg" className="rounded-2xl shadow-2xl h-16 px-12 font-black text-xl bg-indigo-600 hover:bg-indigo-700 transform hover:scale-105 transition-all gap-3">
               <Plus className="h-7 w-7 stroke-[3.5px]" />
               {t('subscriptions.addFirst')}
             </Button>
@@ -808,7 +631,13 @@ export default function SubscriptionsPage() {
           setDetailsOpen(open);
           if (!open) setEditingTxId(null);
         }}>
-          <DialogContent className="sm:max-w-xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-slate-50">
+          <DialogContent
+            className="sm:max-w-xl p-0 overflow-hidden border-none shadow-2xl rounded-[2.5rem] bg-slate-50"
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              restoreScrollAndFocus();
+            }}
+          >
             {selectedSub && (
               <div className="flex flex-col h-[85vh] sm:h-auto max-h-[90vh]">
                 {/* Modal Header/Hero */}
