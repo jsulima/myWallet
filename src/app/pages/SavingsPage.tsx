@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Plus, PiggyBank, TrendingUp, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +22,7 @@ import { SavingPlace } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '../components/ui/utils';
 
 type FormData = {
   name: string;
@@ -39,9 +40,110 @@ const EMPTY_FORM: FormData = {
   deadline: '',
 };
 
+const currencySymbol = (cur: string) =>
+  cur === 'USD' ? '$' : cur === 'UAH' ? '₴' : cur;
+
+function GoalFormFields({
+  form,
+  setForm,
+}: {
+  form: FormData;
+  setForm: (f: FormData) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <div>
+        <Label htmlFor="name">{t('savings.goalName')}</Label>
+        <Input
+          id="name"
+          type="text"
+          placeholder={t('savings.namePlaceholder') || ''}
+          value={form.name}
+          onChange={e => setForm({ ...form, name: e.target.value })}
+          required
+        />
+      </div>
+
+      <div>
+        <Label htmlFor="targetAmount">{t('savings.targetAmount')}</Label>
+        <Input
+          id="targetAmount"
+          type="number"
+          step="0.01"
+          placeholder="0.00"
+          value={form.targetAmount}
+          onChange={e => setForm({ ...form, targetAmount: e.target.value })}
+          required
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label htmlFor="currentAmount">{t('savings.currentAmount')}</Label>
+          <Input
+            id="currentAmount"
+            type="number"
+            step="0.01"
+            placeholder="0.00"
+            value={form.currentAmount}
+            onChange={e => setForm({ ...form, currentAmount: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label htmlFor="currency">{t('wallet.currency')}</Label>
+          <Select value={form.currency} onValueChange={v => setForm({ ...form, currency: v })}>
+            <SelectTrigger id="currency">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="USD">USD ($)</SelectItem>
+              <SelectItem value="UAH">UAH (₴)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div>
+        <Label htmlFor="deadline">{t('savings.deadline')}</Label>
+        <Input
+          id="deadline"
+          type="date"
+          value={form.deadline}
+          onChange={e => setForm({ ...form, deadline: e.target.value })}
+        />
+      </div>
+    </>
+  );
+}
+
 export default function SavingsPage() {
   const { t } = useTranslation();
   const { savingPlaces, addSavingPlace, updateSavingPlace, deleteSavingPlace } = useApp();
+
+  // Exact scroll & focus retention refs
+  const savedScrollYRef = useRef<number>(0);
+  const triggerElementRef = useRef<HTMLElement | null>(null);
+
+  const saveScrollPosition = useCallback((triggerEl?: HTMLElement | null) => {
+    savedScrollYRef.current = window.scrollY || document.documentElement.scrollTop || 0;
+    if (triggerEl) {
+      triggerElementRef.current = triggerEl;
+    }
+  }, []);
+
+  const restoreScrollAndFocus = useCallback(() => {
+    const targetY = savedScrollYRef.current;
+    const targetEl = triggerElementRef.current;
+    if (targetEl && typeof targetEl.focus === 'function') {
+      targetEl.focus({ preventScroll: true });
+    }
+    window.scrollTo({ top: targetY, behavior: 'instant' });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: 'instant' });
+    });
+  }, []);
 
   // ─── Create dialog ───────────────────────────────────────────────────────────
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -84,7 +186,8 @@ export default function SavingsPage() {
     }
   };
 
-  const openEdit = (saving: SavingPlace) => {
+  const openEdit = (saving: SavingPlace, triggerEl?: HTMLElement | null) => {
+    saveScrollPosition(triggerEl);
     setEditTarget(saving);
     setEditForm({
       name: saving.name,
@@ -151,86 +254,15 @@ export default function SavingsPage() {
     }
   };
 
-  const currencySymbol = (cur: string) =>
-    cur === 'USD' ? '$' : cur === 'UAH' ? '₴' : cur;
-
   // Summary by currency
-  const summaryByCurrency = savingPlaces.reduce((acc, s) => {
-    const cur = s.currency || 'USD';
-    acc[cur] = (acc[cur] || 0) + s.currentAmount;
-    return acc;
-  }, {} as Record<string, number>);
-
-  // ─── Shared goal form fields ─────────────────────────────────────────────────
-  const GoalFormFields = ({
-    form,
-    setForm,
-  }: {
-    form: FormData;
-    setForm: (f: FormData) => void;
-  }) => (
-    <>
-      <div>
-        <Label htmlFor="name">{t('savings.goalName')}</Label>
-        <Input
-          id="name"
-          type="text"
-          placeholder={t('savings.namePlaceholder') || ''}
-          value={form.name}
-          onChange={e => setForm({ ...form, name: e.target.value })}
-          required
-        />
-      </div>
-
-      <div>
-        <Label htmlFor="targetAmount">{t('savings.targetAmount')}</Label>
-        <Input
-          id="targetAmount"
-          type="number"
-          step="0.01"
-          placeholder="0.00"
-          value={form.targetAmount}
-          onChange={e => setForm({ ...form, targetAmount: e.target.value })}
-          required
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="currentAmount">{t('savings.currentAmount')}</Label>
-          <Input
-            id="currentAmount"
-            type="number"
-            step="0.01"
-            placeholder="0.00"
-            value={form.currentAmount}
-            onChange={e => setForm({ ...form, currentAmount: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label htmlFor="currency">{t('wallet.currency')}</Label>
-          <Select value={form.currency} onValueChange={v => setForm({ ...form, currency: v })}>
-            <SelectTrigger id="currency">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="USD">USD ($)</SelectItem>
-              <SelectItem value="UAH">UAH (₴)</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div>
-        <Label htmlFor="deadline">{t('savings.deadline')}</Label>
-        <Input
-          id="deadline"
-          type="date"
-          value={form.deadline}
-          onChange={e => setForm({ ...form, deadline: e.target.value })}
-        />
-      </div>
-    </>
+  const summaryByCurrency = useMemo(
+    () =>
+      savingPlaces.reduce((acc, s) => {
+        const cur = s.currency || 'USD';
+        acc[cur] = (acc[cur] || 0) + s.currentAmount;
+        return acc;
+      }, {} as Record<string, number>),
+    [savingPlaces]
   );
 
   return (
@@ -256,14 +288,23 @@ export default function SavingsPage() {
             ))}
 
             {/* ── Create goal dialog ── */}
+            <Button
+              type="button"
+              onClick={(e) => {
+                saveScrollPosition(e.currentTarget);
+                setIsCreateOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              {t('savings.addGoal')}
+            </Button>
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t('savings.addGoal')}
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
+              <DialogContent
+                onCloseAutoFocus={(e) => {
+                  e.preventDefault();
+                  restoreScrollAndFocus();
+                }}
+              >
                 <DialogHeader>
                   <DialogTitle>{t('savings.createGoal')}</DialogTitle>
                   <DialogDescription>{t('savings.createGoalDesc')}</DialogDescription>
@@ -297,7 +338,7 @@ export default function SavingsPage() {
                         <CardTitle>{saving.name}</CardTitle>
                         {saving.deadline && (
                           <p className="text-sm text-gray-600 mt-1">
-                            {t('savings.due', { date: new Date(saving.deadline).toLocaleDateString() })}
+                            {t('savings.due', { date: formatDate(saving.deadline) })}
                           </p>
                         )}
                       </div>
@@ -314,7 +355,7 @@ export default function SavingsPage() {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-gray-500 hover:text-blue-600"
-                        onClick={() => openEdit(saving)}
+                        onClick={(e) => openEdit(saving, e.currentTarget)}
                         title={t('savings.editGoal')}
                       >
                         <Pencil className="h-4 w-4" />
@@ -362,7 +403,8 @@ export default function SavingsPage() {
                       <Button
                         variant="outline"
                         className="w-full"
-                        onClick={() => {
+                        onClick={(e) => {
+                          saveScrollPosition(e.currentTarget);
                           setSelectedSaving(saving.id);
                           setIsAddMoneyOpen(true);
                         }}
@@ -391,7 +433,12 @@ export default function SavingsPage() {
 
         {/* ── Edit dialog ── */}
         <Dialog open={!!editTarget} onOpenChange={open => { if (!open) setEditTarget(null); }}>
-          <DialogContent>
+          <DialogContent
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              restoreScrollAndFocus();
+            }}
+          >
             <DialogHeader>
               <DialogTitle>{t('savings.editGoal')}</DialogTitle>
               <DialogDescription>{t('savings.editGoalDesc')}</DialogDescription>
@@ -436,7 +483,12 @@ export default function SavingsPage() {
 
         {/* ── Add money dialog ── */}
         <Dialog open={isAddMoneyOpen} onOpenChange={setIsAddMoneyOpen}>
-          <DialogContent>
+          <DialogContent
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              restoreScrollAndFocus();
+            }}
+          >
             <DialogHeader>
               <DialogTitle>{t('savings.addMoneyTitle')}</DialogTitle>
             </DialogHeader>
