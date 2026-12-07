@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext';
 import Layout from '../components/Layout';
 import ArchiveComparison from './ArchiveComparison';
 import { useTranslation } from 'react-i18next';
-import { formatAmount } from '../components/ui/utils';
+import { formatAmount, formatDate } from '../components/ui/utils';
 import { 
   BarChart, 
   Bar, 
@@ -93,7 +93,7 @@ export default function ArchivePage() {
                       <div className="flex flex-col">
                         <span className="font-medium text-sm">{period.name}</span>
                         <span className="text-[10px] opacity-60">
-                          {new Date(period.startDate).toLocaleDateString()} - {new Date(period.endDate).toLocaleDateString()}
+                          {formatDate(period.startDate)} - {formatDate(period.endDate)}
                         </span>
                       </div>
                       <ChevronRight className={`h-4 w-4 ${selectedPeriodId === period.id ? 'text-indigo-600' : 'text-gray-300'}`} />
@@ -131,7 +131,7 @@ export default function ArchivePage() {
                   <div>
                     <h2 className="text-xl font-bold">{analytics.periodName}</h2>
                     <p className="text-xs text-gray-500">
-                      {new Date(analytics.startDate).toLocaleDateString()} - {new Date(analytics.endDate).toLocaleDateString()}
+                      {formatDate(analytics.startDate)} - {formatDate(analytics.endDate)}
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
@@ -320,9 +320,7 @@ export default function ArchivePage() {
                             tickFormatter={(val) => `$${val}`}
                           />
                           <Tooltip 
-                            labelFormatter={(label) => {
-                              try { return new Date(label).toLocaleDateString(); } catch (e) { return label; }
-                            }}
+                            labelFormatter={(label) => formatDate(label)}
                             contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                             cursor={{ fill: 'rgba(99, 102, 241, 0.04)' }}
                             content={({ active, payload, label }) => {
@@ -335,7 +333,7 @@ export default function ArchivePage() {
                                 
                                 return (
                                   <div className="bg-white p-3 border rounded-xl shadow-xl min-w-[160px]">
-                                    <p className="text-xs text-gray-500 mb-2 border-bottom pb-1 border-gray-100">{new Date(label).toLocaleDateString()}</p>
+                                    <p className="text-xs text-gray-500 mb-2 border-bottom pb-1 border-gray-100">{formatDate(label)}</p>
                                     <div className="space-y-2">
                                       {sortedPayload.map((p, idx) => (
                                         <div key={idx} className="flex items-center justify-between gap-4">
@@ -395,7 +393,7 @@ export default function ArchivePage() {
                     <CardTitle className="text-base font-semibold flex items-center justify-between">
                       <span>{t('archive.cumulativeSpending')}</span>
                       <span className="text-xs font-normal text-gray-500">
-                        {analytics?.startDate ? new Date(analytics.startDate).toLocaleDateString() : ''} - {analytics?.endDate ? new Date(analytics.endDate).toLocaleDateString() : ''}
+                        {analytics?.startDate ? formatDate(analytics.startDate) : ''} - {analytics?.endDate ? formatDate(analytics.endDate) : ''}
                       </span>
                     </CardTitle>
                   </CardHeader>
@@ -421,9 +419,7 @@ export default function ArchivePage() {
                           domain={[0, (dataMax: number) => Math.max(dataMax, (analytics?.totalLimit || 0) * 1.1)]}
                         />
                         <Tooltip 
-                          labelFormatter={(label) => {
-                            try { return new Date(label).toLocaleDateString(); } catch (e) { return label; }
-                          }}
+                          labelFormatter={(label) => formatDate(label)}
                           contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                         />
                         <Area 
@@ -529,7 +525,7 @@ export default function ArchivePage() {
                                 <span className="text-sm font-medium text-gray-900 leading-tight">{tx.description}</span>
                                 <div className="flex items-center gap-2 text-[10px] text-gray-500">
                                   <span className="uppercase text-[9px] px-1 bg-gray-100 rounded">{tx.categoryName}</span>
-                                  <span>{new Date(tx.date).toLocaleDateString()}</span>
+                                  <span>{formatDate(tx.date)}</span>
                                 </div>
                               </div>
                               <div className="text-sm font-bold text-gray-900">

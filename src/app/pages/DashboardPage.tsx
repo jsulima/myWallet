@@ -35,7 +35,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { useApp, Wallet } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { useTranslation } from 'react-i18next';
-import { formatAmount } from '../components/ui/utils';
+import { formatAmount, formatDate } from '../components/ui/utils';
 import EditWalletDialog from '../components/EditWalletDialog';
 
 export default function DashboardPage() {
@@ -113,7 +113,7 @@ export default function DashboardPage() {
     const periodLabel = activePeriod
       ? activePeriod.name
       : hasBudgetPeriod
-        ? `${periodStart.toLocaleDateString()} – ${periodEnd.toLocaleDateString()}`
+        ? `${formatDate(periodStart)} – ${formatDate(periodEnd)}`
         : t('dashboard.thisMonth');
     return { hasBudgetPeriod, periodStart, periodEnd, periodLabel };
   }, [activePeriod, activeBudgets, t]);
@@ -161,7 +161,7 @@ export default function DashboardPage() {
           actual: Math.round(spent * 100) / 100,
           percentageRaw: percentage,
           fill: category?.color || '#6b7280',
-          period: `${start.toLocaleDateString()} - ${end.toLocaleDateString()}`
+          period: `${formatDate(start)} - ${formatDate(end)}`
         };
       })
       .filter(bd => bd.actual > 0)
@@ -429,9 +429,7 @@ export default function DashboardPage() {
                         tickFormatter={(val) => `$${val}`}
                       />
                       <Tooltip 
-                        labelFormatter={(label) => {
-                          try { return new Date(label).toLocaleDateString(); } catch (e) { return label; }
-                        }}
+                        labelFormatter={(label) => formatDate(label)}
                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                         cursor={{ fill: 'rgba(99, 102, 241, 0.04)' }}
                         content={({ active, payload, label }) => {
@@ -445,7 +443,7 @@ export default function DashboardPage() {
                             
                             return (
                               <div className="bg-white p-3 border rounded-xl shadow-xl min-w-[160px]">
-                                <p className="text-xs text-gray-500 mb-2 border-bottom pb-1 border-gray-100">{new Date(label).toLocaleDateString()}</p>
+                                <p className="text-xs text-gray-500 mb-2 border-bottom pb-1 border-gray-100">{formatDate(label)}</p>
                                 <div className="space-y-2">
                                   {sortedPayload.map((p, idx) => (
                                     <div key={idx} className="flex items-center justify-between gap-4">
@@ -654,7 +652,7 @@ export default function DashboardPage() {
                             {getCurrencySymbol(wallet?.currency || 'USD')}{formatAmount(transaction.amount)}
                           </p>
                           <p className="text-xs text-gray-600">
-                            {new Date(transaction.date).toLocaleDateString()}
+                            {formatDate(transaction.date)}
                           </p>
                         </div>
                       </div>

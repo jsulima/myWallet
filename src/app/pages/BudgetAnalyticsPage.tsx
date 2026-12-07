@@ -8,7 +8,7 @@ import { Skeleton } from '../components/ui/skeleton';
 import Layout from '../components/Layout';
 import { budgetApi } from '../services/api';
 import { useTranslation } from 'react-i18next';
-import { formatAmount } from '../components/ui/utils';
+import { formatAmount, formatDate } from '../components/ui/utils';
 import {
   ComposedChart,
   Bar,
@@ -354,7 +354,7 @@ export default function BudgetAnalyticsPage() {
                             <div>
                               <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">{point.label}</p>
                               <p className="text-[10px] text-gray-400">
-                                {new Date(point.startDate).toLocaleDateString()} – {new Date(point.endDate).toLocaleDateString()}
+                                {formatDate(point.startDate)} – {formatDate(point.endDate)}
                               </p>
                             </div>
                           </td>

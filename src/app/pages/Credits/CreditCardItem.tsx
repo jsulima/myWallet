@@ -3,7 +3,7 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Progress } from '../../components/ui/progress';
 import { useTranslation } from 'react-i18next';
-import { formatAmount } from '../../components/ui/utils';
+import { formatAmount, formatDate } from '../../components/ui/utils';
 import { Credit } from '../../context/AppContext';
 import {
   DropdownMenu,
@@ -169,7 +169,7 @@ export default function CreditCardItem({
                 <div className="space-y-0.5 text-right">
                   <p className="text-xs font-semibold text-gray-500 uppercase">{t('credits.nextDue')}</p>
                   <p className={`font-bold ${isOverdue ? 'text-red-600' : 'text-gray-900'}`}>
-                    {new Date(credit.dueDate).toLocaleDateString()}
+                    {formatDate(credit.dueDate)}
                   </p>
                 </div>
               )}

@@ -4,7 +4,7 @@ import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip';
-import { formatAmount } from '../../components/ui/utils';
+import { formatAmount, formatDate } from '../../components/ui/utils';
 import { useTranslation } from 'react-i18next';
 
 export interface BudgetCardProps {
@@ -17,6 +17,7 @@ export interface BudgetCardProps {
   relativeRatio: number;
   sharePercent: number;
   periodStatus?: string;
+  dateRangeLabel?: string;
   index: number;
   totalItems: number;
   onTogglePin: (id: string, e: React.MouseEvent<HTMLElement>) => void;
@@ -36,6 +37,7 @@ export const BudgetCard = React.memo(function BudgetCard({
   relativeRatio,
   sharePercent,
   periodStatus,
+  dateRangeLabel,
   index,
   totalItems,
   onTogglePin,
@@ -113,7 +115,7 @@ export const BudgetCard = React.memo(function BudgetCard({
                   )}
                 </div>
                 <p className="text-[10px] text-gray-400">
-                  {new Date(bp.startDate).toLocaleDateString()} - {new Date(bp.endDate).toLocaleDateString()}
+                  {dateRangeLabel ?? `${formatDate(bp.startDate)} - ${formatDate(bp.endDate)}`}
                 </p>
               </div>
 

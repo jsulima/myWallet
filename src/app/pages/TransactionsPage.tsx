@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
 } from '../components/ui/alert-dialog';
 import { useTranslation } from 'react-i18next';
-import { formatAmount } from '../components/ui/utils';
+import { formatAmount, formatDateTime } from '../components/ui/utils';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -81,13 +81,7 @@ const TransactionItem = React.memo(function TransactionItem({
               </span>
             ) : (
               wallet?.name
-            )} • {new Date(transaction.date).toLocaleString([], {
-              year: 'numeric',
-              month: '2-digit',
-              day: '2-digit',
-              hour: '2-digit',
-              minute: '2-digit'
-            })}
+            )} • {formatDateTime(transaction.date)}
           </p>
         </div>
       </div>

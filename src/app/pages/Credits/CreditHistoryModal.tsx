@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { transactionApi } from '../../services/api';
 import { useApp } from '../../context/AppContext';
 import { toast } from 'sonner';
-import { formatAmount } from '../../components/ui/utils';
+import { formatAmount, formatDate } from '../../components/ui/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -85,7 +85,7 @@ export default function CreditHistoryModal({ creditId, onClose }: CreditHistoryM
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-medium text-gray-500">
-                          {new Date(tx.date).toLocaleDateString()}
+                          {formatDate(tx.date)}
                         </span>
                         <span className="text-sm font-bold text-red-600">
                           -{tx.wallet?.currency === 'USD' ? '$' : tx.wallet?.currency === 'UAH' ? '₴' : tx.wallet?.currency}{formatAmount(tx.amount)}

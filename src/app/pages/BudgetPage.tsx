@@ -14,6 +14,7 @@ import { BudgetCard } from './Budget/BudgetCard';
 import { BudgetPlanDialog } from './Budget/BudgetPlanDialog';
 import { BudgetPeriodDialog } from './Budget/BudgetPeriodDialog';
 import { BudgetSummaryCards } from './Budget/BudgetSummaryCards';
+import { formatDate } from '../components/ui/utils';
 
 interface ProcessedExpense {
   id: string;
@@ -136,6 +137,13 @@ export default function BudgetPage() {
 
   const walletsMap = useMemo(() => new Map(wallets.map(w => [w.id, w])), [wallets]);
   const categoriesMap = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories]);
+  const budgetDateRangesMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const bp of budgetPlans) {
+      map.set(bp.id, `${formatDate(bp.startDate)} - ${formatDate(bp.endDate)}`);
+    }
+    return map;
+  }, [budgetPlans]);
 
   // Pre-process expense transactions by category with pre-computed timestamps
   const expensesByCat = useMemo(() => {
@@ -578,6 +586,7 @@ export default function BudgetPage() {
               relativeRatio={relativeRatio}
               sharePercent={sharePercent}
               periodStatus={periodStatus}
+              dateRangeLabel={budgetDateRangesMap.get(bp.id)}
               index={index}
               totalItems={items.length}
               onTogglePin={handleTogglePin}
