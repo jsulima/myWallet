@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from './ui/select';
-import { useApp } from '../context/AppContext';
+import { useWallets, useCategories } from '../context/AppContext';
 import { toast } from 'sonner';
 import { getCurrencySymbol } from './ui/utils';
 
@@ -26,7 +26,8 @@ interface TransferDialogProps {
 }
 
 export default function TransferDialog({ open, onOpenChange }: TransferDialogProps) {
-  const { wallets, categories, transferMoney, rates } = useApp();
+  const { wallets, transferMoney, rates } = useWallets();
+  const { categories } = useCategories();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     sourceWalletId: '',

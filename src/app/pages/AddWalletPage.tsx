@@ -5,7 +5,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { useApp } from '../context/AppContext';
+import { useWallets } from '../context/AppContext';
 import { toast } from 'sonner';
 
 const COLORS = [
@@ -20,7 +20,7 @@ const COLORS = [
 
 export default function AddWalletPage() {
   const navigate = useNavigate();
-  const { addWallet } = useApp();
+  const { addWallet } = useWallets();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',

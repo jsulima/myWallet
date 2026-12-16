@@ -2,12 +2,12 @@ import { CreditCard, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { useTranslation } from 'react-i18next';
 import { formatAmount } from '../../components/ui/utils';
-import { useApp } from '../../context/AppContext';
+import { useCredits } from '../../context/AppContext';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend } from 'recharts';
 
 export default function CreditSummaryCards() {
   const { t } = useTranslation();
-  const { creditSummary, credits } = useApp();
+  const { creditSummary, credits } = useCredits();
 
   if (!creditSummary || creditSummary.activeCount === 0) return null;
 

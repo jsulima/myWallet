@@ -32,14 +32,19 @@ import {
 } from 'recharts';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { useApp, Wallet } from '../context/AppContext';
+import { useAuth, useWallets, useTransactions, useSavings, useCategories, useBudgets, Wallet } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { useTranslation } from 'react-i18next';
 import { formatAmount, formatDate } from '../components/ui/utils';
 import EditWalletDialog from '../components/EditWalletDialog';
 
 export default function DashboardPage() {
-  const { user, wallets, transactions, savingPlaces, categories, budgetPlans, budgetPeriods, reorderWallets, walletSummary, fetchPeriodAnalytics, rates } = useApp();
+  const { user } = useAuth();
+  const { wallets, reorderWallets, walletSummary, rates } = useWallets();
+  const { transactions } = useTransactions();
+  const { savingPlaces } = useSavings();
+  const { categories } = useCategories();
+  const { budgetPlans, budgetPeriods, fetchPeriodAnalytics } = useBudgets();
   const [activePeriodAnalytics, setActivePeriodAnalytics] = useState<any>(null);
   const { t } = useTranslation();
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null);

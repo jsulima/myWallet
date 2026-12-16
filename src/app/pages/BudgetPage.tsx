@@ -5,7 +5,7 @@ import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../components/ui/alert-dialog';
-import { useApp, CurrencyRate } from '../context/AppContext';
+import { useBudgets, useCategories, useTransactions, useWallets, CurrencyRate } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -26,18 +26,21 @@ interface ProcessedExpense {
 
 export default function BudgetPage() {
   const { t } = useTranslation();
-  const appData = useApp();
-  const budgetPlans = appData?.budgetPlans || [];
-  const addBudgetPlan = appData?.addBudgetPlan;
-  const updateBudgetPlan = appData?.updateBudgetPlan;
-  const deleteBudgetPlan = appData?.deleteBudgetPlan;
-  const categories = appData?.categories || [];
-  const transactions = appData?.transactions || [];
-  const wallets = appData?.wallets || [];
-  const budgetPeriods = appData?.budgetPeriods || [];
-  const addBudgetPeriod = appData?.addBudgetPeriod;
-  const updateBudgetPeriod = appData?.updateBudgetPeriod;
-  const cloneBudgetPeriod = appData?.cloneBudgetPeriod;
+  const budgetData = useBudgets();
+  const categoryData = useCategories();
+  const transactionData = useTransactions();
+  const walletData = useWallets();
+  const budgetPlans = budgetData?.budgetPlans || [];
+  const addBudgetPlan = budgetData?.addBudgetPlan;
+  const updateBudgetPlan = budgetData?.updateBudgetPlan;
+  const deleteBudgetPlan = budgetData?.deleteBudgetPlan;
+  const categories = categoryData?.categories || [];
+  const transactions = transactionData?.transactions || [];
+  const wallets = walletData?.wallets || [];
+  const budgetPeriods = budgetData?.budgetPeriods || [];
+  const addBudgetPeriod = budgetData?.addBudgetPeriod;
+  const updateBudgetPeriod = budgetData?.updateBudgetPeriod;
+  const cloneBudgetPeriod = budgetData?.cloneBudgetPeriod;
 
   const navigate = useNavigate();
 
@@ -75,8 +78,8 @@ export default function BudgetPage() {
 
   const [sortByMode, setSortByMode] = useState<'custom' | 'limit' | 'spent' | 'name'>('custom');
 
-  // Rates from AppContext
-  const rates: CurrencyRate[] = Array.isArray(appData?.rates) ? appData.rates : [];
+  // Rates from WalletContext
+  const rates: CurrencyRate[] = Array.isArray(walletData?.rates) ? walletData.rates : [];
 
   // Exact scroll & focus retention refs
   const savedScrollYRef = useRef<number>(0);

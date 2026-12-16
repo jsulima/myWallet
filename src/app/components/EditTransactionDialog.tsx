@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useApp, Transaction } from '../context/AppContext';
+import { useWallets, useCategories, useTransactions, usePlannedExpenses, Transaction } from '../context/AppContext';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -16,7 +16,10 @@ interface EditTransactionDialogProps {
 }
 
 export default function EditTransactionDialog({ transaction, open, onOpenChange, onCloseAutoFocus }: EditTransactionDialogProps) {
-  const { wallets, categories, updateTransaction, plannedExpenses } = useApp();
+  const { wallets } = useWallets();
+  const { categories } = useCategories();
+  const { updateTransaction } = useTransactions();
+  const { plannedExpenses } = usePlannedExpenses();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     walletId: transaction.walletId,

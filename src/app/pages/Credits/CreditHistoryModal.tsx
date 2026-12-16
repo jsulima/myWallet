@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { useTranslation } from 'react-i18next';
 import { transactionApi } from '../../services/api';
-import { useApp } from '../../context/AppContext';
+import { useTransactions } from '../../context/AppContext';
 import { toast } from 'sonner';
 import { formatAmount, formatDate, getCurrencySymbol } from '../../components/ui/utils';
 import {
@@ -25,7 +25,7 @@ interface CreditHistoryModalProps {
 
 export default function CreditHistoryModal({ creditId, onClose }: CreditHistoryModalProps) {
   const { t } = useTranslation();
-  const { deleteTransaction } = useApp();
+  const { deleteTransaction } = useTransactions();
   const [historyTransactions, setHistoryTransactions] = useState<any[]>([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState<string | null>(null);

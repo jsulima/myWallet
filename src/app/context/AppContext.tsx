@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react';
 import {
   authApi, walletApi, categoryApi, transactionApi,
   budgetApi, budgetPeriodApi, savingApi, creditApi,
@@ -147,43 +147,24 @@ export interface WalletSummary {
   walletCount: number;
 }
 
-interface AppContextType {
+export interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => void;
   updateLanguage: (language: string) => Promise<void>;
+  refreshData: () => Promise<void>;
+}
+
+export interface WalletContextType {
   wallets: Wallet[];
+  walletSummary: WalletSummary | null;
+  rates: CurrencyRate[];
   addWallet: (wallet: Omit<Wallet, 'id'>) => Promise<void>;
   updateWallet: (id: string, wallet: Partial<Wallet>) => Promise<void>;
-  categories: Category[];
-  addCategory: (category: { name: string; type: string; color?: string; icon?: string }) => Promise<void>;
-  updateCategory: (id: string, category: Partial<Category>) => Promise<void>;
-  transactions: Transaction[];
-  addTransaction: (transaction: { 
-    walletId: string; 
-    categoryId: string; 
-    type: string; 
-    amount: number; 
-    description?: string; 
-    date?: string;
-    targetWalletId?: string;
-    targetAmount?: number;
-    plannedExpenseId?: string;
-  }) => Promise<void>;
-  updateTransaction: (id: string, transaction: { 
-    walletId: string; 
-    categoryId: string; 
-    type: string; 
-    amount: number; 
-    description?: string; 
-    date?: string;
-    targetWalletId?: string;
-    targetAmount?: number;
-    plannedExpenseId?: string;
-  }) => Promise<void>;
-  deleteTransaction: (id: string) => Promise<void>;
+  deleteWallet: (id: string) => Promise<void>;
+  reorderWallets: (walletIds: string[]) => Promise<void>;
   transferMoney: (data: {
     sourceWalletId: string;
     targetWalletId: string;
@@ -194,24 +175,71 @@ interface AppContextType {
     description?: string;
     date?: string;
   }) => Promise<void>;
+}
+
+export interface CategoryContextType {
+  categories: Category[];
+  addCategory: (category: { name: string; type: string; color?: string; icon?: string }) => Promise<void>;
+  updateCategory: (id: string, category: Partial<Category>) => Promise<void>;
+}
+
+export interface TransactionContextType {
+  transactions: Transaction[];
+  addTransaction: (transaction: {
+    walletId: string;
+    categoryId: string;
+    type: string;
+    amount: number;
+    description?: string;
+    date?: string;
+    targetWalletId?: string;
+    targetAmount?: number;
+    plannedExpenseId?: string;
+  }) => Promise<void>;
+  updateTransaction: (id: string, transaction: {
+    walletId: string;
+    categoryId: string;
+    type: string;
+    amount: number;
+    description?: string;
+    date?: string;
+    targetWalletId?: string;
+    targetAmount?: number;
+    plannedExpenseId?: string;
+  }) => Promise<void>;
+  deleteTransaction: (id: string) => Promise<void>;
+}
+
+export interface SavingsContextType {
   savingPlaces: SavingPlace[];
   addSavingPlace: (savingPlace: { name: string; targetAmount: number; currentAmount?: number; currency?: string; deadline?: string }) => Promise<void>;
   updateSavingPlace: (id: string, savingPlace: Partial<SavingPlace>) => Promise<void>;
   deleteSavingPlace: (id: string) => Promise<void>;
+}
+
+export interface CreditContextType {
   credits: Credit[];
+  creditSummary: CreditSummary | null;
   addCredit: (credit: Omit<Credit, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'paidAmount'>) => Promise<void>;
+  updateCredit: (id: string, credit: Partial<Credit>) => Promise<void>;
   payCredit: (id: string, data: { walletId: string; categoryId: string; amount: number; date?: string }) => Promise<void>;
   deleteCredit: (id: string) => Promise<void>;
+}
+
+export interface BudgetContextType {
   budgetPlans: BudgetPlan[];
+  budgetPeriods: BudgetPeriod[];
   addBudgetPlan: (budgetPlan: { categoryId: string; limit: number; startDate: string; endDate: string; status?: string; note?: string; currency?: string; periodId?: string }) => Promise<void>;
   updateBudgetPlan: (id: string, budgetPlan: { limit?: number; startDate?: string; endDate?: string; status?: string; note?: string; currency?: string; periodId?: string }) => Promise<void>;
   deleteBudgetPlan: (id: string) => Promise<void>;
-  budgetPeriods: BudgetPeriod[];
   addBudgetPeriod: (period: { name: string; startDate: string; endDate: string; status?: string }) => Promise<void>;
   updateBudgetPeriod: (id: string, period: { name?: string; startDate?: string; endDate?: string; status?: string }) => Promise<void>;
   deleteBudgetPeriod: (id: string) => Promise<void>;
   cloneBudgetPeriod: (id: string) => Promise<void>;
   fetchPeriodAnalytics: (id: string) => Promise<any>;
+}
+
+export interface SubscriptionContextType {
   subscriptions: Subscription[];
   addSubscription: (subscription: {
     name: string;
@@ -227,6 +255,9 @@ interface AppContextType {
   updateSubscription: (id: string, subscription: Partial<Subscription>) => Promise<void>;
   deleteSubscription: (id: string) => Promise<void>;
   paySubscription: (id: string) => Promise<void>;
+}
+
+export interface PlannedExpenseContextType {
   plannedExpenses: PlannedExpense[];
   addPlannedExpense: (expense: {
     name: string;
@@ -238,15 +269,28 @@ interface AppContextType {
   }) => Promise<void>;
   updatePlannedExpense: (id: string, expense: Partial<PlannedExpense>) => Promise<void>;
   deletePlannedExpense: (id: string) => Promise<void>;
-  reorderWallets: (walletIds: string[]) => Promise<void>;
-  deleteWallet: (id: string) => Promise<void>;
-  updateCredit: (id: string, credit: Partial<Credit>) => Promise<void>;
-  refreshData: () => Promise<void>;
-  rates: CurrencyRate[];
-  walletSummary: WalletSummary | null;
-  creditSummary: CreditSummary | null;
 }
 
+type AppContextType =
+  AuthContextType &
+  WalletContextType &
+  CategoryContextType &
+  TransactionContextType &
+  SavingsContextType &
+  CreditContextType &
+  BudgetContextType &
+  SubscriptionContextType &
+  PlannedExpenseContextType;
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const WalletContext = createContext<WalletContextType | undefined>(undefined);
+const CategoryContext = createContext<CategoryContextType | undefined>(undefined);
+const TransactionContext = createContext<TransactionContextType | undefined>(undefined);
+const SavingsContext = createContext<SavingsContextType | undefined>(undefined);
+const CreditContext = createContext<CreditContextType | undefined>(undefined);
+const BudgetContext = createContext<BudgetContextType | undefined>(undefined);
+const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
+const PlannedExpenseContext = createContext<PlannedExpenseContextType | undefined>(undefined);
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -319,7 +363,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [fetchAllData]);
 
-  const login = async (email: string, password: string) => {
+  const walletsRef = useRef(wallets);
+  walletsRef.current = wallets;
+
+  const userRef = useRef(user);
+  userRef.current = user;
+
+  const login = useCallback(async (email: string, password: string) => {
     const result = await authApi.login({ email, password });
     setToken(result.token);
     setUser(result.user);
@@ -327,9 +377,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       i18n.changeLanguage(result.user.language);
     }
     await fetchAllData();
-  };
+  }, [fetchAllData]);
 
-  const register = async (email: string, password: string, name: string) => {
+  const register = useCallback(async (email: string, password: string, name: string) => {
     const result = await authApi.register({ email, password, name });
     setToken(result.token);
     setUser(result.user);
@@ -337,9 +387,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       i18n.changeLanguage(result.user.language);
     }
     await fetchAllData();
-  };
+  }, [fetchAllData]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     clearToken();
     setUser(null);
     setWallets([]);
@@ -351,37 +401,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setBudgetPeriods([]);
     setSubscriptions([]);
     setPlannedExpenses([]);
-  };
+  }, []);
 
-  const updateLanguage = async (language: string) => {
+  const updateLanguage = useCallback(async (language: string) => {
     i18n.changeLanguage(language);
-    if (user) {
+    if (userRef.current) {
       try {
-        // Optimistically update the user object
-        setUser({ ...user, language });
+        setUser(prev => prev ? { ...prev, language } : prev);
         const updatedUser = await authApi.updateProfile({ language });
         setUser(updatedUser);
       } catch (error) {
-        console.error("Failed to update language profile", error);
-        // Optionally revert language if needed, but keeping the local change is fine
+        console.error('Failed to update language profile', error);
       }
     }
-  };
+  }, []);
 
-  const addWallet = async (wallet: Omit<Wallet, 'id'>) => {
+  const addWallet = useCallback(async (wallet: Omit<Wallet, 'id'>) => {
     const created = await walletApi.create(wallet);
     setWallets(prev => [...prev, created]);
-  };
+  }, []);
 
-  const updateWallet = async (id: string, wallet: Partial<Wallet>) => {
+  const updateWallet = useCallback(async (id: string, wallet: Partial<Wallet>) => {
     const updated = await walletApi.update(id, wallet);
     setWallets(prev => prev.map(w => w.id === id ? updated : w));
-  };
+  }, []);
 
-  const deleteWallet = async (id: string) => {
+  const deleteWallet = useCallback(async (id: string) => {
     await walletApi.delete(id);
     setWallets(prev => prev.filter(w => w.id !== id));
-    // Targeted refresh: deleting a wallet affects transactions, subscriptions, and summary
     const [updatedWallets, updatedTx, updatedSummary, updatedSubs] = await Promise.all([
       walletApi.getAll(),
       transactionApi.getAll(),
@@ -392,31 +439,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTransactions(updatedTx);
     setWalletSummary(updatedSummary);
     setSubscriptions(updatedSubs);
-  };
+  }, []);
 
-  const addCategory = async (category: { name: string; type: string; color?: string; icon?: string }) => {
+  const addCategory = useCallback(async (category: { name: string; type: string; color?: string; icon?: string }) => {
     const created = await categoryApi.create(category);
     setCategories(prev => [...prev, created]);
-  };
+  }, []);
 
-  const updateCategory = async (id: string, category: Partial<Category>) => {
+  const updateCategory = useCallback(async (id: string, category: Partial<Category>) => {
     const updated = await categoryApi.update(id, category);
     setCategories(prev => prev.map(c => c.id === id ? updated : c));
-  };
+  }, []);
 
-  const addTransaction = async (transaction: { 
-    walletId: string; 
-    categoryId: string; 
-    type: string; 
-    amount: number; 
-    description?: string; 
+  const addTransaction = useCallback(async (transaction: {
+    walletId: string;
+    categoryId: string;
+    type: string;
+    amount: number;
+    description?: string;
     date?: string;
     targetWalletId?: string;
     targetAmount?: number;
+    plannedExpenseId?: string;
   }) => {
     const created = await transactionApi.create(transaction);
     setTransactions(prev => [created, ...prev]);
-    // Refresh wallets, credits, and summary to get updated balance
     const [updatedWallets, updatedCredits, updatedSummary] = await Promise.all([
       walletApi.getAll(),
       creditApi.getAll(),
@@ -425,21 +472,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setWallets(updatedWallets);
     setCredits(updatedCredits);
     setWalletSummary(updatedSummary);
-  };
+  }, []);
 
-  const updateTransaction = async (id: string, transaction: { 
-    walletId: string; 
-    categoryId: string; 
-    type: string; 
-    amount: number; 
-    description?: string; 
+  const updateTransaction = useCallback(async (id: string, transaction: {
+    walletId: string;
+    categoryId: string;
+    type: string;
+    amount: number;
+    description?: string;
     date?: string;
     targetWalletId?: string;
     targetAmount?: number;
+    plannedExpenseId?: string;
   }) => {
     const updated = await transactionApi.update(id, transaction);
     setTransactions(prev => prev.map(t => t.id === id ? updated : t));
-    // Refresh wallets, credits, and summary to get updated balance
     const [updatedWallets, updatedCredits, updatedSummary] = await Promise.all([
       walletApi.getAll(),
       creditApi.getAll(),
@@ -448,12 +495,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setWallets(updatedWallets);
     setCredits(updatedCredits);
     setWalletSummary(updatedSummary);
-  };
+  }, []);
 
-  const deleteTransaction = async (id: string) => {
+  const deleteTransaction = useCallback(async (id: string) => {
     await transactionApi.delete(id);
     setTransactions(prev => prev.filter(t => t.id !== id));
-    // Refresh wallets, credits, and summary to get updated balance
     const [updatedWallets, updatedCredits, updatedSummary] = await Promise.all([
       walletApi.getAll(),
       creditApi.getAll(),
@@ -462,9 +508,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setWallets(updatedWallets);
     setCredits(updatedCredits);
     setWalletSummary(updatedSummary);
-  };
+  }, []);
 
-  const transferMoney = async (data: {
+  const transferMoney = useCallback(async (data: {
     sourceWalletId: string;
     targetWalletId: string;
     sourceAmount: number;
@@ -474,7 +520,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     description?: string;
     date?: string;
   }) => {
-    // Convert to unified transaction
     await transactionApi.create({
       walletId: data.sourceWalletId,
       targetWalletId: data.targetWalletId,
@@ -485,7 +530,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       description: data.description,
       date: data.date,
     });
-    // Targeted refresh: transfer affects wallets, transactions, and summary
     const [updatedWallets, updatedTx, updatedSummary] = await Promise.all([
       walletApi.getAll(),
       transactionApi.getAll(),
@@ -494,36 +538,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setWallets(updatedWallets);
     setTransactions(updatedTx);
     setWalletSummary(updatedSummary);
-  };
+  }, []);
 
-  const addSavingPlace = async (savingPlace: { name: string; targetAmount: number; currentAmount?: number; currency?: string; deadline?: string }) => {
+  const addSavingPlace = useCallback(async (savingPlace: { name: string; targetAmount: number; currentAmount?: number; currency?: string; deadline?: string }) => {
     const created = await savingApi.create(savingPlace);
     setSavingPlaces(prev => [...prev, created]);
-  };
+  }, []);
 
-  const updateSavingPlace = async (id: string, savingPlace: Partial<SavingPlace>) => {
+  const updateSavingPlace = useCallback(async (id: string, savingPlace: Partial<SavingPlace>) => {
     const updated = await savingApi.update(id, savingPlace);
     setSavingPlaces(prev => prev.map(sp => sp.id === id ? updated : sp));
-  };
+  }, []);
 
-  const deleteSavingPlace = async (id: string) => {
+  const deleteSavingPlace = useCallback(async (id: string) => {
     await savingApi.delete(id);
     setSavingPlaces(prev => prev.filter(sp => sp.id !== id));
-  };
+  }, []);
 
-  const addCredit = async (credit: Omit<Credit, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'paidAmount'>) => {
+  const addCredit = useCallback(async (credit: Omit<Credit, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'paidAmount'>) => {
     const created = await creditApi.create(credit);
     setCredits(prev => [...prev, created]);
-  };
+  }, []);
 
-  const updateCredit = async (id: string, credit: Partial<Credit>) => {
+  const updateCredit = useCallback(async (id: string, credit: Partial<Credit>) => {
     const updated = await creditApi.update(id, credit);
     setCredits(prev => prev.map(c => c.id === id ? updated : c));
-  };
+  }, []);
 
-  const payCredit = async (id: string, data: { walletId: string; categoryId: string; amount: number; date?: string }) => {
+  const payCredit = useCallback(async (id: string, data: { walletId: string; categoryId: string; amount: number; date?: string }) => {
     await creditApi.pay(id, data);
-    // Targeted refresh: affects credits, credit summary, wallets, wallet summary, and transactions
     const [updatedCredits, updatedCreditSum, updatedWallets, updatedWalletSum, updatedTx] = await Promise.all([
       creditApi.getAll(),
       creditApi.getSummary(),
@@ -536,64 +579,62 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setWallets(updatedWallets);
     setWalletSummary(updatedWalletSum);
     setTransactions(updatedTx);
-  };
+  }, []);
 
-  const deleteCredit = async (id: string) => {
+  const deleteCredit = useCallback(async (id: string) => {
     await creditApi.delete(id);
     setCredits(prev => prev.filter(c => c.id !== id));
-  };
+  }, []);
 
-  const addBudgetPlan = async (budgetPlan: { categoryId: string; limit: number; startDate: string; endDate: string; status?: string; note?: string; currency?: string; periodId?: string }) => {
+  const addBudgetPlan = useCallback(async (budgetPlan: { categoryId: string; limit: number; startDate: string; endDate: string; status?: string; note?: string; currency?: string; periodId?: string }) => {
     const created = await budgetApi.create(budgetPlan);
     setBudgetPlans(prev => [...prev, created]);
-  };
+  }, []);
 
-  const updateBudgetPlan = async (id: string, budgetPlan: { limit?: number; startDate?: string; endDate?: string; status?: string; note?: string; currency?: string; periodId?: string }) => {
+  const updateBudgetPlan = useCallback(async (id: string, budgetPlan: { limit?: number; startDate?: string; endDate?: string; status?: string; note?: string; currency?: string; periodId?: string }) => {
     const updated = await budgetApi.update(id, budgetPlan);
     setBudgetPlans(prev => prev.map(bp => bp.id === id ? updated : bp));
-  };
+  }, []);
 
-  const deleteBudgetPlan = async (id: string) => {
+  const deleteBudgetPlan = useCallback(async (id: string) => {
     await budgetApi.delete(id);
     setBudgetPlans(prev => prev.filter(bp => bp.id !== id));
-  };
+  }, []);
 
-  const addBudgetPeriod = async (period: { name: string; startDate: string; endDate: string; status?: string }) => {
+  const addBudgetPeriod = useCallback(async (period: { name: string; startDate: string; endDate: string; status?: string }) => {
     const created = await budgetPeriodApi.create(period);
     setBudgetPeriods(prev => [...prev, created]);
-  };
+  }, []);
 
-  const updateBudgetPeriod = async (id: string, period: { name?: string; startDate?: string; endDate?: string; status?: string }) => {
+  const updateBudgetPeriod = useCallback(async (id: string, period: { name?: string; startDate?: string; endDate?: string; status?: string }) => {
     const updated = await budgetPeriodApi.update(id, period);
     setBudgetPeriods(prev => prev.map(p => p.id === id ? updated : p));
-    // Refresh budget plans when period status or dates change as associated category budgets are synced on backend
     if (period.status || period.startDate || period.endDate) {
       const b = await budgetApi.getAll();
       setBudgetPlans(b);
     }
-  };
+  }, []);
 
-  const deleteBudgetPeriod = async (id: string) => {
+  const deleteBudgetPeriod = useCallback(async (id: string) => {
     await budgetPeriodApi.delete(id);
     setBudgetPeriods(prev => prev.filter(p => p.id !== id));
-  };
+  }, []);
 
-  const cloneBudgetPeriod = async (id: string) => {
+  const cloneBudgetPeriod = useCallback(async (id: string) => {
     await budgetPeriodApi.clone(id);
-    // Targeted refresh: cloning period creates new period and budget plans
     const [updatedPeriods, updatedPlans] = await Promise.all([
       budgetPeriodApi.getAll(),
       budgetApi.getAll(),
     ]);
     setBudgetPeriods(updatedPeriods);
     setBudgetPlans(updatedPlans);
-  };
+  }, []);
 
-  const fetchPeriodAnalytics = async (id: string) => {
+  const fetchPeriodAnalytics = useCallback(async (id: string) => {
     return await budgetPeriodApi.getAnalytics(id);
-  };
+  }, []);
 
-  const addSubscription = async (subscription: {
+  const addSubscription = useCallback(async (subscription: {
     name: string;
     amount: number;
     currency?: string;
@@ -606,25 +647,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }) => {
     const created = await subscriptionApi.create(subscription);
     setSubscriptions(prev => [...prev, created]);
-    // Refresh wallets to get updated balance if paid immediately
     const updatedWallets = await walletApi.getAll();
     setWallets(updatedWallets);
-  };
+  }, []);
 
-  const updateSubscription = async (id: string, subscription: Partial<Subscription>) => {
+  const updateSubscription = useCallback(async (id: string, subscription: Partial<Subscription>) => {
     const updated = await subscriptionApi.update(id, subscription);
     setSubscriptions(prev => prev.map(s => s.id === id ? updated : s));
-  };
+  }, []);
 
-  const deleteSubscription = async (id: string) => {
+  const deleteSubscription = useCallback(async (id: string) => {
     await subscriptionApi.delete(id);
     setSubscriptions(prev => prev.filter(s => s.id !== id));
-  };
+  }, []);
 
-  const paySubscription = async (id: string) => {
+  const paySubscription = useCallback(async (id: string) => {
     const updated = await subscriptionApi.pay(id);
     setSubscriptions(prev => prev.map(s => s.id === id ? updated : s));
-    // Targeted refresh: payment affects wallets, wallet summary, and transactions
     const [updatedWallets, updatedWalletSum, updatedTx] = await Promise.all([
       walletApi.getAll(),
       walletApi.getSummary(),
@@ -633,9 +672,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setWallets(updatedWallets);
     setWalletSummary(updatedWalletSum);
     setTransactions(updatedTx);
-  };
+  }, []);
 
-  const addPlannedExpense = async (expense: {
+  const addPlannedExpense = useCallback(async (expense: {
     name: string;
     expectedAmount: number;
     currency?: string;
@@ -645,103 +684,218 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }) => {
     const created = await plannedExpenseApi.create(expense);
     setPlannedExpenses(prev => [...prev, created]);
-  };
+  }, []);
 
-  const updatePlannedExpense = async (id: string, expense: Partial<PlannedExpense>) => {
+  const updatePlannedExpense = useCallback(async (id: string, expense: Partial<PlannedExpense>) => {
     const updated = await plannedExpenseApi.update(id, expense);
     setPlannedExpenses(prev => prev.map(pe => pe.id === id ? updated : pe));
-  };
+  }, []);
 
-  const deletePlannedExpense = async (id: string) => {
+  const deletePlannedExpense = useCallback(async (id: string) => {
     await plannedExpenseApi.delete(id);
     setPlannedExpenses(prev => prev.filter(pe => pe.id !== id));
-  };
+  }, []);
 
-  const reorderWallets = async (walletIds: string[]) => {
-    // Optimistically update the order in local state
-    const currentWallets = [...wallets];
-    const newWallets = walletIds.map((id, index) => {
-      const wallet = currentWallets.find(w => w.id === id)!;
-      return { ...wallet, order: index };
-    }).sort((a, b) => a.order - b.order);
-    
+  const reorderWallets = useCallback(async (walletIds: string[]) => {
+    const currentWallets = [...walletsRef.current];
+    const newWallets = walletIds
+      .map((id, index) => {
+        const wallet = currentWallets.find(w => w.id === id)!;
+        return { ...wallet, order: index };
+      })
+      .sort((a, b) => a.order - b.order);
+
     setWallets(newWallets);
-    
+
     try {
       await walletApi.reorder(walletIds);
     } catch (error) {
       console.error('Failed to reorder wallets:', error);
-      // Revert to original wallets on failure
       setWallets(currentWallets);
       throw error;
     }
-  };
+  }, []);
+
+  const authValue = useMemo<AuthContextType>(() => ({
+    user,
+    loading,
+    login,
+    register,
+    logout,
+    updateLanguage,
+    refreshData: fetchAllData,
+  }), [user, loading, login, register, logout, updateLanguage, fetchAllData]);
+
+  const walletValue = useMemo<WalletContextType>(() => ({
+    wallets,
+    walletSummary,
+    rates,
+    addWallet,
+    updateWallet,
+    deleteWallet,
+    reorderWallets,
+    transferMoney,
+  }), [wallets, walletSummary, rates, addWallet, updateWallet, deleteWallet, reorderWallets, transferMoney]);
+
+  const categoryValue = useMemo<CategoryContextType>(() => ({
+    categories,
+    addCategory,
+    updateCategory,
+  }), [categories, addCategory, updateCategory]);
+
+  const transactionValue = useMemo<TransactionContextType>(() => ({
+    transactions,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+  }), [transactions, addTransaction, updateTransaction, deleteTransaction]);
+
+  const savingsValue = useMemo<SavingsContextType>(() => ({
+    savingPlaces,
+    addSavingPlace,
+    updateSavingPlace,
+    deleteSavingPlace,
+  }), [savingPlaces, addSavingPlace, updateSavingPlace, deleteSavingPlace]);
+
+  const creditValue = useMemo<CreditContextType>(() => ({
+    credits,
+    creditSummary,
+    addCredit,
+    updateCredit,
+    payCredit,
+    deleteCredit,
+  }), [credits, creditSummary, addCredit, updateCredit, payCredit, deleteCredit]);
+
+  const budgetValue = useMemo<BudgetContextType>(() => ({
+    budgetPlans,
+    budgetPeriods,
+    addBudgetPlan,
+    updateBudgetPlan,
+    deleteBudgetPlan,
+    addBudgetPeriod,
+    updateBudgetPeriod,
+    deleteBudgetPeriod,
+    cloneBudgetPeriod,
+    fetchPeriodAnalytics,
+  }), [
+    budgetPlans,
+    budgetPeriods,
+    addBudgetPlan,
+    updateBudgetPlan,
+    deleteBudgetPlan,
+    addBudgetPeriod,
+    updateBudgetPeriod,
+    deleteBudgetPeriod,
+    cloneBudgetPeriod,
+    fetchPeriodAnalytics,
+  ]);
+
+  const subscriptionValue = useMemo<SubscriptionContextType>(() => ({
+    subscriptions,
+    addSubscription,
+    updateSubscription,
+    deleteSubscription,
+    paySubscription,
+  }), [subscriptions, addSubscription, updateSubscription, deleteSubscription, paySubscription]);
+
+  const plannedExpenseValue = useMemo<PlannedExpenseContextType>(() => ({
+    plannedExpenses,
+    addPlannedExpense,
+    updatePlannedExpense,
+    deletePlannedExpense,
+  }), [plannedExpenses, addPlannedExpense, updatePlannedExpense, deletePlannedExpense]);
+
+  const appValue = useMemo<AppContextType>(() => ({
+    ...authValue,
+    ...walletValue,
+    ...categoryValue,
+    ...transactionValue,
+    ...savingsValue,
+    ...creditValue,
+    ...budgetValue,
+    ...subscriptionValue,
+    ...plannedExpenseValue,
+  }), [
+    authValue,
+    walletValue,
+    categoryValue,
+    transactionValue,
+    savingsValue,
+    creditValue,
+    budgetValue,
+    subscriptionValue,
+    plannedExpenseValue,
+  ]);
 
   return (
-    <AppContext.Provider
-      value={{
-        user,
-        loading,
-        login,
-        register,
-        logout,
-        updateLanguage,
-        wallets,
-        addWallet,
-        updateWallet,
-        categories,
-        addCategory,
-        updateCategory,
-        transactions,
-        addTransaction,
-        updateTransaction,
-        deleteTransaction,
-        transferMoney,
-        savingPlaces,
-        addSavingPlace,
-        updateSavingPlace,
-        deleteSavingPlace,
-        credits,
-        addCredit,
-        payCredit,
-        deleteCredit,
-        budgetPlans,
-        addBudgetPlan,
-        updateBudgetPlan,
-        deleteBudgetPlan,
-        budgetPeriods,
-        addBudgetPeriod,
-        updateBudgetPeriod,
-        deleteBudgetPeriod,
-        cloneBudgetPeriod,
-        fetchPeriodAnalytics,
-        subscriptions,
-        addSubscription,
-        updateSubscription,
-        deleteSubscription,
-        paySubscription,
-        plannedExpenses,
-        addPlannedExpense,
-        updatePlannedExpense,
-        deletePlannedExpense,
-        reorderWallets,
-        deleteWallet,
-        updateCredit,
-        refreshData: fetchAllData,
-        rates,
-        walletSummary,
-        creditSummary,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+    <AuthContext.Provider value={authValue}>
+      <WalletContext.Provider value={walletValue}>
+        <CategoryContext.Provider value={categoryValue}>
+          <TransactionContext.Provider value={transactionValue}>
+            <SavingsContext.Provider value={savingsValue}>
+              <CreditContext.Provider value={creditValue}>
+                <BudgetContext.Provider value={budgetValue}>
+                  <SubscriptionContext.Provider value={subscriptionValue}>
+                    <PlannedExpenseContext.Provider value={plannedExpenseValue}>
+                      <AppContext.Provider value={appValue}>
+                        {children}
+                      </AppContext.Provider>
+                    </PlannedExpenseContext.Provider>
+                  </SubscriptionContext.Provider>
+                </BudgetContext.Provider>
+              </CreditContext.Provider>
+            </SavingsContext.Provider>
+          </TransactionContext.Provider>
+        </CategoryContext.Provider>
+      </WalletContext.Provider>
+    </AuthContext.Provider>
   );
 }
 
-export function useApp() {
-  const context = useContext(AppContext);
-  if (context === undefined) {
-    throw new Error('useApp must be used within an AppProvider');
+function useRequiredContext<T>(ctx: React.Context<T | undefined>, hookName: string): T {
+  const value = useContext(ctx);
+  if (value === undefined) {
+    throw new Error(`${hookName} must be used within an AppProvider`);
   }
-  return context;
+  return value;
+}
+
+export function useAuth() {
+  return useRequiredContext(AuthContext, 'useAuth');
+}
+
+export function useWallets() {
+  return useRequiredContext(WalletContext, 'useWallets');
+}
+
+export function useCategories() {
+  return useRequiredContext(CategoryContext, 'useCategories');
+}
+
+export function useTransactions() {
+  return useRequiredContext(TransactionContext, 'useTransactions');
+}
+
+export function useSavings() {
+  return useRequiredContext(SavingsContext, 'useSavings');
+}
+
+export function useCredits() {
+  return useRequiredContext(CreditContext, 'useCredits');
+}
+
+export function useBudgets() {
+  return useRequiredContext(BudgetContext, 'useBudgets');
+}
+
+export function useSubscriptions() {
+  return useRequiredContext(SubscriptionContext, 'useSubscriptions');
+}
+
+export function usePlannedExpenses() {
+  return useRequiredContext(PlannedExpenseContext, 'usePlannedExpenses');
+}
+
+export function useApp() {
+  return useRequiredContext(AppContext, 'useApp');
 }

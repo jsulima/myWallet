@@ -6,9 +6,21 @@ import { useApp } from '../context/AppContext';
 import i18n from '../i18n/config';
 
 // Mock dependencies
-vi.mock('../context/AppContext', () => ({
-  useApp: vi.fn(),
-}));
+vi.mock('../context/AppContext', () => {
+  const mockHook = vi.fn();
+  return {
+    useApp: mockHook,
+    useAuth: mockHook,
+    useWallets: mockHook,
+    useCategories: mockHook,
+    useTransactions: mockHook,
+    useBudgets: mockHook,
+    useSavings: mockHook,
+    useCredits: mockHook,
+    useSubscriptions: mockHook,
+    usePlannedExpenses: mockHook,
+  };
+});
 
 describe('TransactionsPage', () => {
   beforeEach(() => {

@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent } from '../../components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import { useTranslation } from 'react-i18next';
-import { useApp, Credit } from '../../context/AppContext';
+import { useCredits, Credit } from '../../context/AppContext';
 import Layout from '../../components/Layout';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
@@ -27,7 +27,7 @@ import CreditHistoryModal from './CreditHistoryModal';
 
 export default function CreditsPage() {
   const { t } = useTranslation();
-  const { credits, deleteCredit, updateCredit } = useApp();
+  const { credits, deleteCredit, updateCredit } = useCredits();
   
   const [viewTab, setViewTab] = useState('active');
   const [isAddOpen, setIsAddOpen] = useState(false);

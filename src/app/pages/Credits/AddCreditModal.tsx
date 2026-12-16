@@ -5,7 +5,7 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { useTranslation } from 'react-i18next';
-import { useApp } from '../../context/AppContext';
+import { useCredits } from '../../context/AppContext';
 import { toast } from 'sonner';
 
 interface AddCreditModalProps {
@@ -15,7 +15,7 @@ interface AddCreditModalProps {
 
 export default function AddCreditModal({ isOpen, onOpenChange }: AddCreditModalProps) {
   const { t } = useTranslation();
-  const { addCredit } = useApp();
+  const { addCredit } = useCredits();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { useApp } from '../context/AppContext';
+import { useCategories, useTransactions } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +22,8 @@ const ICONS: Record<string, any> = {
 
 export default function CategoriesPage() {
   const { t } = useTranslation();
-  const { categories, addCategory, updateCategory, transactions } = useApp();
+  const { categories, addCategory, updateCategory } = useCategories();
+  const { transactions } = useTransactions();
   const [isOpen, setIsOpen] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);

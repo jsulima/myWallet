@@ -12,7 +12,7 @@ import {
   Archive,
   LogOut
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AppContext';
 import { Button } from './ui/button';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const navigate = useNavigate();
-  const { user, logout } = useApp();
+  const { user, logout } = useAuth();
   const { t } = useTranslation();
 
   const handleLogout = () => {

@@ -6,7 +6,7 @@ import { Card, CardContent } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { useApp, Transaction, Wallet, Category } from '../context/AppContext';
+import { useTransactions, useWallets, useCategories, useBudgets, usePlannedExpenses, Transaction, Wallet, Category } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { toast } from 'sonner';
 import TransferDialog from '../components/TransferDialog';
@@ -186,7 +186,11 @@ const TransactionList = React.memo(function TransactionList({
 });
 
 export default function TransactionsPage() {
-  const { transactions, wallets, categories, addTransaction, deleteTransaction, budgetPeriods, plannedExpenses } = useApp();
+  const { transactions, addTransaction, deleteTransaction } = useTransactions();
+  const { wallets } = useWallets();
+  const { categories } = useCategories();
+  const { budgetPeriods } = useBudgets();
+  const { plannedExpenses } = usePlannedExpenses();
   const { t } = useTranslation();
 
   // Modals & Dialogs state

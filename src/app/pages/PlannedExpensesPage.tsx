@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { useApp } from '../context/AppContext';
+import { usePlannedExpenses, useCategories, useTransactions, useWallets } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,10 @@ import { startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 
 export default function PlannedExpensesPage() {
   const { t } = useTranslation();
-  const { plannedExpenses, addPlannedExpense, updatePlannedExpense, deletePlannedExpense, categories, transactions, wallets, walletSummary, addTransaction } = useApp();
+  const { plannedExpenses, addPlannedExpense, updatePlannedExpense, deletePlannedExpense } = usePlannedExpenses();
+  const { categories } = useCategories();
+  const { transactions, addTransaction } = useTransactions();
+  const { wallets, walletSummary } = useWallets();
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isPayDialogOpen, setIsPayDialogOpen] = useState(false);

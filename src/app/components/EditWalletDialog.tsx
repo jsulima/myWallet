@@ -22,7 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
-import { useApp, Wallet } from '../context/AppContext';
+import { useWallets, Wallet } from '../context/AppContext';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 
@@ -43,7 +43,7 @@ const COLORS = [
 ];
 
 export default function EditWalletDialog({ wallet, open, onOpenChange }: EditWalletDialogProps) {
-  const { updateWallet, deleteWallet } = useApp();
+  const { updateWallet, deleteWallet } = useWallets();
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);

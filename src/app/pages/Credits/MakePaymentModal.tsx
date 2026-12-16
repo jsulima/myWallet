@@ -5,7 +5,7 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { useTranslation } from 'react-i18next';
-import { useApp, Credit } from '../../context/AppContext';
+import { useCredits, useWallets, useCategories, Credit } from '../../context/AppContext';
 import { toast } from 'sonner';
 import { formatAmount, getCurrencySymbol } from '../../components/ui/utils';
 
@@ -16,7 +16,9 @@ interface MakePaymentModalProps {
 
 export default function MakePaymentModal({ credit, onClose }: MakePaymentModalProps) {
   const { t } = useTranslation();
-  const { payCredit, wallets, categories, rates } = useApp();
+  const { payCredit } = useCredits();
+  const { wallets, rates } = useWallets();
+  const { categories } = useCategories();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     walletId: '',

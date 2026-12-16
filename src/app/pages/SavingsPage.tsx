@@ -17,8 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Progress } from '../components/ui/progress';
-import { useApp } from '../context/AppContext';
-import { SavingPlace } from '../context/AppContext';
+import { useSavings, SavingPlace } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -117,7 +116,7 @@ function GoalFormFields({
 
 export default function SavingsPage() {
   const { t } = useTranslation();
-  const { savingPlaces, addSavingPlace, updateSavingPlace, deleteSavingPlace } = useApp();
+  const { savingPlaces, addSavingPlace, updateSavingPlace, deleteSavingPlace } = useSavings();
 
   // Exact scroll & focus retention refs
   const savedScrollYRef = useRef<number>(0);

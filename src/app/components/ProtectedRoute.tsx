@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router';
-import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AppContext';
 import React, { Suspense } from 'react';
 import { Skeleton } from './ui/skeleton';
 
@@ -28,7 +28,7 @@ export function PageSkeleton() {
 export const PageFallback = PageSkeleton;
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useApp();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return <PageFallback />;

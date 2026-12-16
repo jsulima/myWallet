@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { ChevronRight, BarChart3, ArrowUpRight, ArrowDownRight, History, Zap, ArrowRight, TrendingUp, TrendingDown, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { useApp } from '../context/AppContext';
+import { useBudgets } from '../context/AppContext';
 import Layout from '../components/Layout';
 import ArchiveComparison from './ArchiveComparison';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +27,7 @@ import { Skeleton } from '../components/ui/skeleton';
 
 export default function ArchivePage() {
   const { t } = useTranslation();
-  const { budgetPeriods, fetchPeriodAnalytics } = useApp();
+  const { budgetPeriods, fetchPeriodAnalytics } = useBudgets();
   const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);

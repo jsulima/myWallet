@@ -8,7 +8,7 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Badge } from '../components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
-import { useApp, Subscription, Transaction } from '../context/AppContext';
+import { useSubscriptions, useTransactions, useCategories, useWallets, useBudgets, Subscription, Transaction } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
@@ -61,7 +61,11 @@ function calculateMonthlyEquivalent(amount: number, frequency: string) {
 
 export default function SubscriptionsPage() {
   const { t } = useTranslation();
-  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, paySubscription, updateTransaction, categories, wallets, budgetPeriods, transactions, rates } = useApp();
+  const { subscriptions, addSubscription, updateSubscription, deleteSubscription, paySubscription } = useSubscriptions();
+  const { updateTransaction, transactions } = useTransactions();
+  const { categories } = useCategories();
+  const { wallets, rates } = useWallets();
+  const { budgetPeriods } = useBudgets();
   
   // States
   const [isOpen, setIsOpen] = useState(false);

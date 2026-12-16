@@ -4,12 +4,12 @@ import { Wallet } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AppContext';
 import { toast } from 'sonner';
 
 export default function SignupPage() {
   const navigate = useNavigate();
-  const { register } = useApp();
+  const { register } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',

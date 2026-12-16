@@ -5,9 +5,21 @@ import DashboardPage from './DashboardPage';
 import { useApp } from '../context/AppContext';
 
 // Mock dependencies
-vi.mock('../context/AppContext', () => ({
-  useApp: vi.fn(),
-}));
+vi.mock('../context/AppContext', () => {
+  const mockHook = vi.fn();
+  return {
+    useApp: mockHook,
+    useAuth: mockHook,
+    useWallets: mockHook,
+    useCategories: mockHook,
+    useTransactions: mockHook,
+    useBudgets: mockHook,
+    useSavings: mockHook,
+    useCredits: mockHook,
+    useSubscriptions: mockHook,
+    usePlannedExpenses: mockHook,
+  };
+});
 
 vi.mock('../services/api', () => ({
   currencyApi: {

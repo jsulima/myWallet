@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from './ui/button';
-import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AppContext';
 
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
-  const { updateLanguage } = useApp();
+  const { updateLanguage } = useAuth();
 
   const toggleLanguage = () => {
     const isUk = i18n.language?.startsWith('uk');
