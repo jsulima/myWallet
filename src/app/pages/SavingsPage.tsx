@@ -22,7 +22,7 @@ import { SavingPlace } from '../context/AppContext';
 import Layout from '../components/Layout';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { formatDate } from '../components/ui/utils';
+import { formatDate, getCurrencySymbol } from '../components/ui/utils';
 
 type FormData = {
   name: string;
@@ -39,9 +39,6 @@ const EMPTY_FORM: FormData = {
   currency: 'USD',
   deadline: '',
 };
-
-const currencySymbol = (cur: string) =>
-  cur === 'USD' ? '$' : cur === 'UAH' ? '₴' : cur;
 
 function GoalFormFields({
   form,
@@ -282,7 +279,7 @@ export default function SavingsPage() {
                   {t('dashboard.savings')}
                 </p>
                 <p className="text-lg font-bold text-blue-900">
-                  {currencySymbol(cur)}{total.toFixed(0)}
+                  {getCurrencySymbol(cur)}{total.toFixed(0)}
                 </p>
               </Card>
             ))}
@@ -388,13 +385,13 @@ export default function SavingsPage() {
                       <div>
                         <p className="text-sm text-gray-600">{t('savings.current')}</p>
                         <p className="text-lg font-bold">
-                          {currencySymbol(saving.currency)}{saving.currentAmount.toFixed(0)}
+                          {getCurrencySymbol(saving.currency)}{saving.currentAmount.toFixed(0)}
                         </p>
                       </div>
                       <div className="text-right">
                         <p className="text-sm text-gray-600">{t('savings.target')}</p>
                         <p className="text-lg font-bold">
-                          {currencySymbol(saving.currency)}{saving.targetAmount.toFixed(0)}
+                          {getCurrencySymbol(saving.currency)}{saving.targetAmount.toFixed(0)}
                         </p>
                       </div>
                     </div>

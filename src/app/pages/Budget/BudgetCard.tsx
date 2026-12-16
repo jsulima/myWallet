@@ -4,7 +4,7 @@ import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip';
-import { formatAmount, formatDate } from '../../components/ui/utils';
+import { formatAmount, formatDate, getCurrencySymbol } from '../../components/ui/utils';
 import { useTranslation } from 'react-i18next';
 
 export interface BudgetCardProps {
@@ -52,7 +52,7 @@ export const BudgetCard = React.memo(function BudgetCard({
   const percent = bp.limit > 0 ? (spentAmount / bp.limit) * 100 : 0;
   const delta = bp.limit - spentAmount;
   const isOver = delta < 0;
-  const currencySymbol = bp.currency === 'USD' ? '$' : bp.currency === 'UAH' ? '₴' : bp.currency;
+  const currencySymbol = getCurrencySymbol(bp.currency);
 
   const flexGrow = isProportional ? Math.max(1, Math.round(relativeRatio * 12)) : undefined;
   const flexBasis = isProportional

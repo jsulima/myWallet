@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
 } from '../components/ui/alert-dialog';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, formatDateTime } from '../components/ui/utils';
+import { formatAmount, formatDateTime, getCurrencySymbol } from '../components/ui/utils';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -90,11 +90,11 @@ const TransactionItem = React.memo(function TransactionItem({
           {transaction.type === 'TRANSFER' ? (
             <div className="text-right">
               <p className="text-sm font-medium text-gray-700">
-                {wallet?.currency === 'USD' ? '$' : '₴'}{formatAmount(transaction.amount)}
+                {getCurrencySymbol(wallet?.currency)}{formatAmount(transaction.amount)}
               </p>
               {targetWallet && targetWallet.currency !== wallet?.currency && transaction.targetAmount && (
                 <p className="text-xs text-gray-500">
-                  {targetWallet.currency === 'USD' ? '$' : '₴'}{formatAmount(transaction.targetAmount)}
+                  {getCurrencySymbol(targetWallet.currency)}{formatAmount(transaction.targetAmount)}
                 </p>
               )}
             </div>
@@ -105,7 +105,7 @@ const TransactionItem = React.memo(function TransactionItem({
               }`}
             >
               {transaction.type === 'INCOME' ? '+' : '-'}
-              {wallet?.currency === 'USD' ? '$' : '₴'}{formatAmount(transaction.amount)}
+              {getCurrencySymbol(wallet?.currency)}{formatAmount(transaction.amount)}
             </p>
           )}
         </div>
@@ -163,9 +163,11 @@ const TransactionList = React.memo(function TransactionList({
   return (
     <div className="space-y-3">
       {items.map((transaction) => {
-        const category = categoriesMap.get(transaction.categoryId);
-        const wallet = walletsMap.get(transaction.walletId);
-        const targetWallet = transaction.targetWalletId ? walletsMap.get(transaction.targetWalletId) : null;
+        const category = categoriesMap.get(transaction.categoryId) ?? transaction.category;
+        const wallet = walletsMap.get(transaction.walletId) ?? transaction.wallet;
+        const targetWallet = transaction.targetWalletId
+          ? (walletsMap.get(transaction.targetWalletId) ?? transaction.targetWallet ?? null)
+          : null;
 
         return (
           <TransactionItem
@@ -297,7 +299,7 @@ export default function TransactionsPage() {
 
     for (const t of filteredTransactions) {
       if (t.type === 'TRANSFER') continue;
-      const wallet = walletsMap.get(t.walletId);
+      const wallet = walletsMap.get(t.walletId) ?? t.wallet;
       const cur = wallet?.currency || 'USD';
       if (!byCurrency[cur]) byCurrency[cur] = { income: 0, expense: 0 };
       if (t.type === 'INCOME') byCurrency[cur].income += t.amount;
@@ -306,14 +308,6 @@ export default function TransactionsPage() {
 
     return byCurrency;
   }, [isAnyFilterActive, filteredTransactions, walletsMap]);
-
-  // Helper: currency symbol
-  const getCurrencySymbol = (cur: string) => {
-    if (cur === 'USD') return '$';
-    if (cur === 'UAH') return '₴';
-    if (cur === 'EUR') return '€';
-    return cur;
-  };
 
   // Memoized sort and type categorization in a single pass
   const { sortedTransactions, incomeTransactions, expenseTransactions, transferTransactions } = useMemo(() => {

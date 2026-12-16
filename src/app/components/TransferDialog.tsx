@@ -18,6 +18,7 @@ import {
 } from './ui/select';
 import { useApp } from '../context/AppContext';
 import { toast } from 'sonner';
+import { getCurrencySymbol } from './ui/utils';
 
 interface TransferDialogProps {
   open: boolean;
@@ -228,7 +229,7 @@ export default function TransferDialog({ open, onOpenChange }: TransferDialogPro
               <div className="flex justify-between items-center text-sm font-medium text-blue-800">
                 <span>Target Amount:</span>
                 <span className="text-lg">
-                  {targetWallet.currency === 'USD' ? '$' : targetWallet.currency === 'EUR' ? '€' : '₴'}{targetAmount.toFixed(2)}
+                  {getCurrencySymbol(targetWallet.currency)}{targetAmount.toFixed(2)}
                 </span>
               </div>
             </div>

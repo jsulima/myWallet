@@ -3,7 +3,7 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Progress } from '../../components/ui/progress';
 import { useTranslation } from 'react-i18next';
-import { formatAmount, formatDate } from '../../components/ui/utils';
+import { formatAmount, formatDate, getCurrencySymbol } from '../../components/ui/utils';
 import { Credit } from '../../context/AppContext';
 import {
   DropdownMenu,
@@ -136,14 +136,14 @@ export default function CreditCardItem({
                 {t(isClosed || credit.remainingAmount <= 0 ? 'credits.amountPaid' : 'credits.remaining')}
               </p>
               <p className={`text-2xl font-black tracking-tight ${isClosed || credit.remainingAmount <= 0 ? 'text-gray-900' : 'text-red-600'}`}>
-                {credit.currency === 'USD' ? '$' : credit.currency === 'UAH' ? '₴' : credit.currency}
+                {getCurrencySymbol(credit.currency)}
                 {formatAmount(isClosed || credit.remainingAmount <= 0 ? credit.paidAmount : credit.remainingAmount)}
               </p>
             </div>
             <div className="space-y-1 text-right">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{t('credits.total')}</p>
               <p className="text-xl font-bold text-gray-700">
-                {credit.currency === 'USD' ? '$' : credit.currency === 'UAH' ? '₴' : credit.currency}{formatAmount(credit.totalAmount)}
+                {getCurrencySymbol(credit.currency)}{formatAmount(credit.totalAmount)}
               </p>
             </div>
           </div>
@@ -152,7 +152,7 @@ export default function CreditCardItem({
             <div className="px-3 py-2 rounded-lg bg-blue-50/80 border border-blue-100 text-[11px] flex justify-between items-center">
               <span className="text-blue-700 font-bold uppercase tracking-tight">{t('credits.totalInterestPaid')}</span>
               <span className="text-blue-900 font-black">
-                {credit.currency === 'USD' ? '$' : credit.currency === 'UAH' ? '₴' : credit.currency}{formatAmount(interestAmount)}
+                {getCurrencySymbol(credit.currency)}{formatAmount(interestAmount)}
               </span>
             </div>
           )}
@@ -162,7 +162,7 @@ export default function CreditCardItem({
               <div className="space-y-0.5">
                 <p className="text-xs font-semibold text-gray-500 uppercase">{t('credits.monthlyPayment')}</p>
                 <p className="font-bold text-gray-900">
-                  {credit.currency === 'USD' ? '$' : credit.currency === 'UAH' ? '₴' : credit.currency}{formatAmount(credit.monthlyPayment ?? 0)}
+                  {getCurrencySymbol(credit.currency)}{formatAmount(credit.monthlyPayment ?? 0)}
                 </p>
               </div>
               {credit.dueDate && (

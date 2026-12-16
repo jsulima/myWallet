@@ -31,6 +31,22 @@ export function formatAmount(amount: number): string {
   return amountFormatter.format(amount);
 }
 
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: '$',
+  UAH: '₴',
+  EUR: '€',
+  GBP: '£',
+  PLN: 'zł',
+};
+
+/**
+ * Returns the currency symbol for a given ISO currency code
+ */
+export function getCurrencySymbol(currency?: string): string {
+  if (!currency) return '';
+  return CURRENCY_SYMBOLS[currency] ?? currency;
+}
+
 /**
  * Formats a date using a cached Intl.DateTimeFormat instance
  */

@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useTranslation } from 'react-i18next';
 import { useApp, Credit } from '../../context/AppContext';
 import { toast } from 'sonner';
-import { formatAmount } from '../../components/ui/utils';
+import { formatAmount, getCurrencySymbol } from '../../components/ui/utils';
 
 interface MakePaymentModalProps {
   credit: Credit | null;
@@ -136,7 +136,7 @@ export default function MakePaymentModal({ credit, onClose }: MakePaymentModalPr
               <div className="flex justify-between items-center text-sm">
                 <span className="text-gray-600 font-medium">{t('credits.walletDeduction')}</span>
                 <span className="text-orange-700 font-bold">
-                  {conversionInfo.currency === 'USD' ? '$' : conversionInfo.currency === 'UAH' ? '₴' : conversionInfo.currency} {formatAmount(conversionInfo.walletAmount)}
+                  {getCurrencySymbol(conversionInfo.currency)} {formatAmount(conversionInfo.walletAmount)}
                 </span>
               </div>
               <div className="flex justify-between items-center text-xs">

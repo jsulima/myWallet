@@ -192,4 +192,67 @@ describe('TransactionsPage', () => {
     const amountInput = screen.getByLabelText(/^Amount/i) as HTMLInputElement;
     expect(amountInput.value).toBe('150');
   });
+
+  it('displays transaction currency matching the wallet currency (USD, UAH, EUR, and cross-currency transfers)', () => {
+    const wallets = [
+      { id: 'w-usd', name: 'USD Card', currency: 'USD', balance: 100 },
+      { id: 'w-uah', name: 'UAH Card', currency: 'UAH', balance: 4000 },
+      { id: 'w-eur', name: 'EUR Card', currency: 'EUR', balance: 200 },
+    ];
+
+    const txs = [
+      {
+        id: 'tx-eur',
+        walletId: 'w-eur',
+        categoryId: 'cat-1',
+        type: 'EXPENSE',
+        amount: 25.5,
+        description: 'Coffee in Europe',
+        date: '2026-12-01T10:00:00.000Z',
+        createdAt: '2026-12-01T10:00:00.000Z',
+      },
+      {
+        id: 'tx-uah',
+        walletId: 'w-uah',
+        categoryId: 'cat-1',
+        type: 'INCOME',
+        amount: 1000,
+        description: 'UAH Refund',
+        date: '2026-12-02T10:00:00.000Z',
+        createdAt: '2026-12-02T10:00:00.000Z',
+      },
+      {
+        id: 'tx-transfer',
+        walletId: 'w-eur',
+        targetWalletId: 'w-usd',
+        categoryId: 'cat-1',
+        type: 'TRANSFER',
+        amount: 100,
+        targetAmount: 108,
+        description: 'EUR to USD Transfer',
+        date: '2026-12-03T10:00:00.000Z',
+        createdAt: '2026-12-03T10:00:00.000Z',
+      },
+    ];
+
+    (useApp as any).mockReturnValue({
+      wallets,
+      categories: mockCategories,
+      transactions: txs,
+      addTransaction: vi.fn(),
+      deleteTransaction: vi.fn(),
+      plannedExpenses: [],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/transactions']}>
+        <TransactionsPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/-€25,50/)).toBeInTheDocument();
+    expect(screen.getByText(/\+₴1[\s\u00a0]000,00/)).toBeInTheDocument();
+    expect(screen.getByText(/€100,00/)).toBeInTheDocument();
+    expect(screen.getByText(/\$108,00/)).toBeInTheDocument();
+  });
 });
