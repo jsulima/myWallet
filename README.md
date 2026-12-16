@@ -12,7 +12,7 @@ React + TypeScript SPA for personal finance management. It talks to the [myWalle
 - 🔁 **Transfers** between wallets with an explicit exchange rate.
 - 📊 **Budgets & periods** — named budget periods, analytics per period and per category.
 - 🔄 **Subscriptions** — recurring payments with next-payment dates and manual pay.
-- 📅 **Planned expenses** — expected amounts, frequency and due day.
+- 📅 **Planned expenses** — expected amounts, frequency and due day; linking a transaction to one is manual (`Link` defaults to `None`) or done via the dedicated «Pay Now» flow.
 - 💳 **Credits/loans** — CRUD, payment flow and debt summary.
 - 🎯 **Savings goals** with progress tracking.
 - 🌍 **EN/UK localization** via `react-i18next` with browser language detection.

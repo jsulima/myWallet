@@ -54,6 +54,7 @@ export default function AddTransactionDialog({
     targetAmount: '',
     description: '',
     date: new Date().toISOString().split('T')[0],
+    // Never auto-link a planned expense: category/type changes must not pick one for the user.
     plannedExpenseId: 'none',
   });
 
@@ -85,22 +86,19 @@ export default function AddTransactionDialog({
         initialCat = firstExpenseCat ? firstExpenseCat.id : (categories[0]?.id || '');
       }
 
-      // Check if there is a matching planned expense for this category
-      const matchingPE = plannedExpenses.find(pe => pe.categoryId === initialCat);
-
       setFormData({
         walletId: initialWallet,
         targetWalletId: '',
         categoryId: initialCat,
         type: 'EXPENSE',
-        amount: matchingPE ? matchingPE.expectedAmount.toString() : '',
+        amount: '',
         targetAmount: '',
-        description: matchingPE ? matchingPE.name : '',
+        description: '',
         date: new Date().toISOString().split('T')[0],
-        plannedExpenseId: matchingPE ? matchingPE.id : 'none',
+        plannedExpenseId: 'none',
       });
     }
-  }, [open, defaultWalletId, defaultCategoryId, wallets, categories, plannedExpenses]);
+  }, [open, defaultWalletId, defaultCategoryId, wallets, categories]);
 
   // Handle Type switch (Expense / Income / Transfer)
   const handleTypeChange = (newType: 'INCOME' | 'EXPENSE' | 'TRANSFER') => {
@@ -114,47 +112,18 @@ export default function AddTransactionDialog({
       nextCategoryId = firstAvailable ? firstAvailable.id : '';
     }
 
-    let nextPlannedExpenseId = 'none';
-    let nextDesc = formData.description;
-    let nextAmount = formData.amount;
-
-    if (newType === 'EXPENSE') {
-      const matching = plannedExpenses.find(pe => pe.categoryId === nextCategoryId);
-      if (matching) {
-        nextPlannedExpenseId = matching.id;
-        if (!nextDesc) nextDesc = matching.name;
-        if (!nextAmount) nextAmount = matching.expectedAmount.toString();
-      }
-    }
-
+    // Type switch only adjusts the category; it never links or pre-fills a planned expense.
     setFormData(prev => ({
       ...prev,
       type: newType,
       categoryId: nextCategoryId,
-      plannedExpenseId: nextPlannedExpenseId,
-      description: nextDesc,
-      amount: nextAmount,
+      plannedExpenseId: 'none',
     }));
   };
 
-  // Handle Category change - automatically update Link to matching planned expense!
+  // Category selection changes only the category. Planned expense is linked manually via the Link field.
   const handleCategoryChange = (newCategoryId: string) => {
-    const matching = plannedExpenses.filter(pe => pe.categoryId === newCategoryId);
-    const defaultPe = matching.length > 0 ? matching[0] : null;
-
-    setFormData(prev => {
-      // If description was empty or was previously auto-filled with a planned expense name, update it
-      const prevWasAutoDesc = !prev.description || plannedExpenses.some(pe => pe.name === prev.description);
-      const prevWasAutoAmount = !prev.amount || plannedExpenses.some(pe => pe.expectedAmount.toString() === prev.amount);
-
-      return {
-        ...prev,
-        categoryId: newCategoryId,
-        plannedExpenseId: defaultPe ? defaultPe.id : 'none',
-        description: defaultPe && prevWasAutoDesc ? defaultPe.name : prev.description,
-        amount: defaultPe && prevWasAutoAmount ? defaultPe.expectedAmount.toString() : prev.amount,
-      };
-    });
+    setFormData(prev => ({ ...prev, categoryId: newCategoryId }));
   };
 
   // Handle Planned Expense selection change

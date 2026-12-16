@@ -155,7 +155,7 @@ describe('TransactionsPage', () => {
     expect(items[2]).toHaveTextContent('Old Day');
   });
 
-  it('auto-selects matching planned expense in Link field by default when opening Add Transaction', async () => {
+  it('keeps Link on None and does not prefill from planned expenses when opening Add Transaction', async () => {
     const mockPlannedExpenses = [
       {
         id: 'pe-food',
@@ -192,17 +192,18 @@ describe('TransactionsPage', () => {
     // The dialog should open
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-    // The Link field should default to 'Weekly Groceries' instead of 'None'
+    // Even with a matching planned expense, Link must stay on None by default
     const plannedExpenseSelect = document.getElementById('planned-expense');
     expect(plannedExpenseSelect).toBeInTheDocument();
-    expect(plannedExpenseSelect).toHaveTextContent('Weekly Groceries');
+    expect(plannedExpenseSelect).toHaveTextContent('None');
+    expect(plannedExpenseSelect).not.toHaveTextContent('Weekly Groceries');
 
-    // Description and amount should be pre-filled
+    // No auto-filled description or amount either
     const descInput = screen.getByLabelText(/Description/i) as HTMLInputElement;
-    expect(descInput.value).toBe('Weekly Groceries');
+    expect(descInput.value).toBe('');
 
     const amountInput = screen.getByLabelText(/^Amount/i) as HTMLInputElement;
-    expect(amountInput.value).toBe('150');
+    expect(amountInput.value).toBe('');
   });
 
   it('displays transaction currency matching the wallet currency (USD, UAH, EUR, and cross-currency transfers)', () => {
