@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { ChevronRight, BarChart3, ArrowUpRight, ArrowDownRight, History, Zap, ArrowRight, TrendingUp, TrendingDown, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { useApp } from '../context/AppContext';
@@ -34,30 +34,70 @@ export default function ArchivePage() {
   const [selectedPeriodId2, setSelectedPeriodId2] = useState<string | null>(null);
   const [analytics2, setAnalytics2] = useState<any>(null);
   const [isLoading2, setIsLoading2] = useState(false);
+  const analyticsCacheRef = useRef<Map<string, any>>(new Map());
+
+  const getCachedAnalytics = useCallback(async (periodId: string) => {
+    const cached = analyticsCacheRef.current.get(periodId);
+    if (cached) return cached;
+    const data = await fetchPeriodAnalytics(periodId);
+    analyticsCacheRef.current.set(periodId, data);
+    return data;
+  }, [fetchPeriodAnalytics]);
 
   const finishedPeriods = budgetPeriods.filter(p => p.status === 'FINISHED');
 
   useEffect(() => {
-    if (selectedPeriodId) {
-      setIsLoading(true);
-      fetchPeriodAnalytics(selectedPeriodId)
-        .then(setAnalytics)
-        .catch(console.error)
-        .finally(() => setIsLoading(false));
+    if (!selectedPeriodId) return;
+    const cached = analyticsCacheRef.current.get(selectedPeriodId);
+    if (cached) {
+      setAnalytics(cached);
+      setIsLoading(false);
+      return;
     }
-  }, [selectedPeriodId, fetchPeriodAnalytics]);
+
+    let cancelled = false;
+    setIsLoading(true);
+    getCachedAnalytics(selectedPeriodId)
+      .then((data) => {
+        if (!cancelled) setAnalytics(data);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPeriodId, getCachedAnalytics]);
 
   useEffect(() => {
-    if (selectedPeriodId2) {
-      setIsLoading2(true);
-      fetchPeriodAnalytics(selectedPeriodId2)
-        .then(setAnalytics2)
-        .catch(console.error)
-        .finally(() => setIsLoading2(false));
-    } else {
+    if (!selectedPeriodId2) {
       setAnalytics2(null);
+      return;
     }
-  }, [selectedPeriodId2, fetchPeriodAnalytics]);
+    const cached = analyticsCacheRef.current.get(selectedPeriodId2);
+    if (cached) {
+      setAnalytics2(cached);
+      setIsLoading2(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoading2(true);
+    getCachedAnalytics(selectedPeriodId2)
+      .then((data) => {
+        if (!cancelled) setAnalytics2(data);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (!cancelled) setIsLoading2(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPeriodId2, getCachedAnalytics]);
 
   return (
     <Layout>

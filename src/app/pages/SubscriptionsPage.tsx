@@ -20,6 +20,45 @@ import { transactionApi } from '../services/api';
 import { cn } from '../components/ui/utils';
 import { SubscriptionFormDialog } from '../components/SubscriptionFormDialog';
 
+function countOccurrences(startDateStr: string, frequency: string, periodStart: Date, periodEnd: Date) {
+  let count = 0;
+  let current = parseISO(startDateStr);
+
+  // Safety break
+  let iterations = 0;
+  const maxIterations = 500;
+
+  while (current <= periodEnd && iterations < maxIterations) {
+    if (current >= periodStart) {
+      count++;
+    }
+
+    try {
+      switch (frequency) {
+        case 'DAILY': current = addDays(current, 1); break;
+        case 'WEEKLY': current = addWeeks(current, 1); break;
+        case 'MONTHLY': current = addMonths(current, 1); break;
+        case 'YEARLY': current = addYears(current, 1); break;
+        default: iterations = maxIterations; break;
+      }
+    } catch {
+      break;
+    }
+    iterations++;
+  }
+  return count;
+}
+
+function calculateMonthlyEquivalent(amount: number, frequency: string) {
+  switch (frequency) {
+    case 'DAILY': return amount * 30.4375;
+    case 'WEEKLY': return amount * 4.345;
+    case 'MONTHLY': return amount;
+    case 'YEARLY': return amount / 12;
+    default: return amount;
+  }
+}
+
 export default function SubscriptionsPage() {
   const { t } = useTranslation();
   const { subscriptions, addSubscription, updateSubscription, deleteSubscription, paySubscription, updateTransaction, categories, wallets, budgetPeriods, transactions, rates } = useApp();
@@ -84,35 +123,6 @@ export default function SubscriptionsPage() {
     return amount;
   }, [ratesMap]);
 
-  const countOccurrences = (startDateStr: string, frequency: string, periodStart: Date, periodEnd: Date) => {
-    let count = 0;
-    let current = parseISO(startDateStr);
-    
-    // Safety break
-    let iterations = 0;
-    const maxIterations = 500;
-
-    while (current <= periodEnd && iterations < maxIterations) {
-      if (current >= periodStart) {
-        count++;
-      }
-      
-      try {
-        switch (frequency) {
-          case 'DAILY': current = addDays(current, 1); break;
-          case 'WEEKLY': current = addWeeks(current, 1); break;
-          case 'MONTHLY': current = addMonths(current, 1); break;
-          case 'YEARLY': current = addYears(current, 1); break;
-          default: iterations = maxIterations; break;
-        }
-      } catch (e) {
-        break;
-      }
-      iterations++;
-    }
-    return count;
-  };
-
   const periodRange = useMemo(() => {
     const period = budgetPeriods.find(p => p.id === selectedPeriodId);
     if (period) {
@@ -125,33 +135,12 @@ export default function SubscriptionsPage() {
     return { start: new Date(0), end: new Date(8640000000000000) }; // All time
   }, [selectedPeriodId, budgetPeriods]);
 
-  const stats = useMemo(() => {
+  // Planned subscription totals only depend on subscriptions, periodRange, and rates — not transactions
+  const plannedStats = useMemo(() => {
     const { start, end } = periodRange;
     const isAllTime = selectedPeriodId === 'all-time';
-
-    const periodSubTransactions = transactions.filter(t => {
-      if (!t.subscriptionId) return false;
-      const d = new Date(t.date);
-      return d >= start && d <= end;
-    });
-
-    const totalSpentUSD = periodSubTransactions.reduce((acc, t) => {
-      const wallet = walletsMap.get(t.walletId);
-      return acc + convertToUSD(t.amount, wallet?.currency || 'USD');
-    }, 0);
-
     const activeSubscriptions = subscriptions.filter(s => s.status === 'ACTIVE');
     const pausedSubscriptions = subscriptions.filter(s => s.status === 'PAUSED');
-
-    const calculateMonthlyEquivalent = (amount: number, frequency: string) => {
-      switch (frequency) {
-        case 'DAILY': return amount * 30.4375;
-        case 'WEEKLY': return amount * 4.345;
-        case 'MONTHLY': return amount;
-        case 'YEARLY': return amount / 12;
-        default: return amount;
-      }
-    };
 
     const totalPlannedUSD = activeSubscriptions.reduce((acc, sub) => {
       if (isAllTime) {
@@ -169,20 +158,41 @@ export default function SubscriptionsPage() {
       return acc + (convertToUSD(sub.amount, sub.currency) * occurrences);
     }, 0);
 
-    // Track which subscriptions are paid in this period
-    const paidSubIds = new Set(periodSubTransactions.map(t => t.subscriptionId));
-
     return {
-      totalSpentUSD,
       totalPlannedUSD,
       totalPausedUSD,
       activeCount: activeSubscriptions.length,
       pausedCount: pausedSubscriptions.length,
-      periodTransactions: periodSubTransactions,
-      paidSubIds,
       isAllTime,
     };
-  }, [periodRange, transactions, walletsMap, subscriptions, convertToUSD, selectedPeriodId]);
+  }, [periodRange, subscriptions, convertToUSD, selectedPeriodId]);
+
+  const spentStats = useMemo(() => {
+    const { start, end } = periodRange;
+    const periodSubTransactions = transactions.filter(t => {
+      if (!t.subscriptionId) return false;
+      const d = new Date(t.date);
+      return d >= start && d <= end;
+    });
+
+    const totalSpentUSD = periodSubTransactions.reduce((acc, t) => {
+      const wallet = walletsMap.get(t.walletId);
+      return acc + convertToUSD(t.amount, wallet?.currency || 'USD');
+    }, 0);
+
+    const paidSubIds = new Set(periodSubTransactions.map(t => t.subscriptionId));
+
+    return {
+      totalSpentUSD,
+      periodTransactions: periodSubTransactions,
+      paidSubIds,
+    };
+  }, [periodRange, transactions, walletsMap, convertToUSD]);
+
+  const stats = useMemo(
+    () => ({ ...plannedStats, ...spentStats }),
+    [plannedStats, spentStats]
+  );
 
   const filteredSubscriptions = useMemo(() => {
     if (viewTab === 'all') return subscriptions;
