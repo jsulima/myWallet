@@ -208,7 +208,7 @@ interface AppContextType {
   deleteBudgetPlan: (id: string) => Promise<void>;
   budgetPeriods: BudgetPeriod[];
   addBudgetPeriod: (period: { name: string; startDate: string; endDate: string; status?: string }) => Promise<void>;
-  updateBudgetPeriod: (id: string, period: { name?: string; startDate?: string; endDate: string; status?: string }) => Promise<void>;
+  updateBudgetPeriod: (id: string, period: { name?: string; startDate?: string; endDate?: string; status?: string }) => Promise<void>;
   deleteBudgetPeriod: (id: string) => Promise<void>;
   cloneBudgetPeriod: (id: string) => Promise<void>;
   fetchPeriodAnalytics: (id: string) => Promise<any>;
@@ -566,8 +566,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateBudgetPeriod = async (id: string, period: { name?: string; startDate?: string; endDate?: string; status?: string }) => {
     const updated = await budgetPeriodApi.update(id, period);
     setBudgetPeriods(prev => prev.map(p => p.id === id ? updated : p));
-    // When a period status is updated, we should refresh budget plans too as they might have changed status
-    if (period.status) {
+    // Refresh budget plans when period status or dates change as associated category budgets are synced on backend
+    if (period.status || period.startDate || period.endDate) {
       const b = await budgetApi.getAll();
       setBudgetPlans(b);
     }

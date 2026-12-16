@@ -234,4 +234,63 @@ describe('BudgetPage Lifecycle Actions', () => {
     fireEvent.click(propBtn);
     expect(propBtn).toBeInTheDocument();
   });
+
+  it('calls updateBudgetPeriod when editing period dates', async () => {
+    const mockUpdatePeriod = vi.fn().mockResolvedValue({});
+    const mockPeriods = [
+      {
+        id: 'period-1',
+        name: 'December 2026',
+        startDate: '2026-12-01T00:00:00.000Z',
+        endDate: '2026-12-31T00:00:00.000Z',
+        status: 'ACTIVE',
+      },
+    ];
+
+    (useApp as any).mockReturnValue({
+      ...mockApp,
+      budgetPeriods: mockPeriods,
+      budgetPlans: [
+        {
+          id: 'bp-p1',
+          categoryId: 'cat-1',
+          periodId: 'period-1',
+          limit: 200,
+          startDate: '2026-12-01T00:00:00.000Z',
+          endDate: '2026-12-31T00:00:00.000Z',
+          status: 'ACTIVE',
+        },
+      ],
+      updateBudgetPeriod: mockUpdatePeriod,
+    });
+
+    render(
+      <MemoryRouter>
+        <BudgetPage />
+      </MemoryRouter>
+    );
+
+    const editButtons = screen.getAllByText('Edit');
+    fireEvent.click(editButtons[0]);
+
+    await waitFor(() => {
+      expect(document.getElementById('period-dialog-startDate')).toBeInTheDocument();
+    });
+
+    const startInput = document.getElementById('period-dialog-startDate') as HTMLInputElement;
+    const endInput = document.getElementById('period-dialog-endDate') as HTMLInputElement;
+    fireEvent.change(startInput, { target: { value: '2026-12-05' } });
+    fireEvent.change(endInput, { target: { value: '2027-01-05' } });
+
+    const updateBtn = screen.getByText('Update Budget');
+    fireEvent.click(updateBtn);
+
+    await waitFor(() => {
+      expect(mockUpdatePeriod).toHaveBeenCalledWith('period-1', {
+        name: 'December 2026',
+        startDate: '2026-12-05T00:00:00.000Z',
+        endDate: '2027-01-05T00:00:00.000Z',
+      });
+    });
+  });
 });
