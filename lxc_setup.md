@@ -1,5 +1,8 @@
 # LXC Setup Guide for myWallet
 
+> [!WARNING]
+> Цей файл описує **історичний** варіант з PostgreSQL і більше не є актуальним. Проєкт перейшов на **MySQL**; деплой відбувається через Jenkins. Актуальні практики та історія зміни БД — у [../myWalletBackend/docs/ENGINEERING_NOTES.md](../myWalletBackend/docs/ENGINEERING_NOTES.md).
+
 This guide provides step-by-step instructions for setting up the **myWallet** application (Frontend, Backend, and PostgreSQL) inside a Linux LXC container (e.g., Ubuntu/Debian).
 
 ## 1. Prerequisites
