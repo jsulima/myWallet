@@ -5,6 +5,44 @@ import TransactionsPage from './TransactionsPage';
 import { useApp } from '../context/AppContext';
 import i18n from '../i18n/config';
 
+// Radix Select needs browser APIs jsdom lacks; render native selects so state
+// transitions (category change, Link default) can be asserted deterministically.
+vi.mock('../components/ui/select', async () => {
+  const React = await import('react');
+
+  const SelectTrigger = () => null;
+  const SelectContent = () => null;
+  const SelectValue = () => null;
+  const SelectItem = () => null;
+
+  const Select = ({ value, onValueChange, children }: any) => {
+    const parts = React.Children.toArray(children) as any[];
+    const trigger = parts.find((part) => part.type === SelectTrigger);
+    const content = parts.find((part) => part.type === SelectContent);
+    const options = React.Children.toArray(content?.props?.children ?? []) as any[];
+
+    return React.createElement(
+      'select',
+      {
+        id: trigger?.props?.id,
+        value,
+        onChange: (event: any) => onValueChange(event.target.value),
+      },
+      options.map((option, index) => {
+        if (option.type === SelectItem) {
+          return React.createElement('option', { key: index, value: option.props.value }, option.props.children);
+        }
+        if (option.type === SelectValue) {
+          return React.createElement('option', { key: index, value: '' }, option.props.placeholder);
+        }
+        return React.createElement('option', { key: index, value: '' }, option);
+      })
+    );
+  };
+
+  return { Select, SelectTrigger, SelectContent, SelectItem, SelectValue };
+});
+
 // Mock dependencies
 vi.mock('../context/AppContext', () => {
   const mockHook = vi.fn();
@@ -193,10 +231,9 @@ describe('TransactionsPage', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     // Even with a matching planned expense, Link must stay on None by default
-    const plannedExpenseSelect = document.getElementById('planned-expense');
+    const plannedExpenseSelect = document.getElementById('planned-expense') as HTMLSelectElement;
     expect(plannedExpenseSelect).toBeInTheDocument();
-    expect(plannedExpenseSelect).toHaveTextContent('None');
-    expect(plannedExpenseSelect).not.toHaveTextContent('Weekly Groceries');
+    expect(plannedExpenseSelect.value).toBe('none');
 
     // No auto-filled description or amount either
     const descInput = screen.getByLabelText(/Description/i) as HTMLInputElement;
@@ -204,6 +241,47 @@ describe('TransactionsPage', () => {
 
     const amountInput = screen.getByLabelText(/^Amount/i) as HTMLInputElement;
     expect(amountInput.value).toBe('');
+  });
+
+  it('does not link a planned expense or overwrite fields when the category changes', async () => {
+    const categories = [
+      ...mockCategories,
+      { id: 'cat-2', name: 'Transport', type: 'EXPENSE', color: 'blue', icon: 'car' },
+    ];
+    (useApp as any).mockReturnValue({
+      wallets: mockWallets,
+      categories,
+      transactions: mockTransactions,
+      addTransaction: vi.fn().mockResolvedValue({}),
+      deleteTransaction: vi.fn(),
+      plannedExpenses: [{
+        id: 'pe-transport',
+        name: 'Monthly Pass',
+        expectedAmount: 150,
+        currency: 'USD',
+        categoryId: 'cat-2',
+        frequency: 'MONTHLY',
+      }],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/transactions']}>
+        <TransactionsPage />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByText('Add Transaction'));
+
+    const descInput = screen.getByLabelText(/Description/i) as HTMLInputElement;
+    const amountInput = screen.getByLabelText(/^Amount/i) as HTMLInputElement;
+    fireEvent.change(descInput, { target: { value: 'Custom work' } });
+    fireEvent.change(amountInput, { target: { value: '12.34' } });
+
+    fireEvent.change(document.getElementById('tx-add-category')!, { target: { value: 'cat-2' } });
+
+    const plannedExpenseSelect = document.getElementById('planned-expense') as HTMLSelectElement;
+    expect(plannedExpenseSelect.value).toBe('none');
+    expect(descInput.value).toBe('Custom work');
+    expect(amountInput.value).toBe('12.34');
   });
 
   it('displays transaction currency matching the wallet currency (USD, UAH, EUR, and cross-currency transfers)', () => {

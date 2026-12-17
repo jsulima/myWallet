@@ -68,7 +68,7 @@ React + TypeScript SPA for personal finance management. It talks to the [myWalle
 | `npm run build` | Production build into `dist/` (tracked in git) |
 | `npm run preview` | Preview build on port 3000 |
 | `npm test` | Vitest in watch mode |
-| `npx vitest run` | Single test run (3 files, 15 tests) |
+| `npx vitest run` | Single test run (3 files, 16 tests) |
 
 > `dist/` is tracked in git in this repository too — run `npm run build` after changing `src/`.
 
@@ -92,7 +92,7 @@ React + TypeScript SPA for personal finance management. It talks to the [myWalle
 
 ## Architecture
 
-- `src/app/services/api.ts` — single backend wrapper: adds `Authorization: Bearer …`, unwraps Zod error arrays into a message, exposes domain API objects (`authApi`, `walletApi`, `transactionApi`, `budgetApi`, `budgetPeriodApi`, `creditApi`, `subscriptionApi`, `plannedExpenseApi`, `currencyApi`, …).
+- `src/app/services/api.ts` — single backend wrapper: adds `Authorization: Bearer …`, unwraps Zod error arrays into a message, exposes domain API objects (`authApi`, `walletApi`, `transactionApi`, `budgetApi`, `budgetPeriodApi`, `creditApi`, `subscriptionApi`, `plannedExpenseApi`, `currencyApi`, …). Amounts stay JS numbers: the API stores them as SQL `DECIMAL` but serializes them back to numbers.
 - `src/app/context/AppContext.tsx` — one `AppProvider` exposing domain contexts: `AuthContext`, `WalletContext`, `CategoryContext`, `TransactionContext`, `SavingsContext`, `CreditContext`, `BudgetContext`, `SubscriptionContext`, `PlannedExpenseContext`. Data is refetched after mutations via `refreshAllData`.
 - `src/app/routes.tsx` — lazy-loaded routes wrapped in `ProtectedRoute`.
 - `src/main.tsx` — mounts the app, `i18n` and `AppProvider`.
