@@ -152,7 +152,7 @@ export interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   updateLanguage: (language: string) => Promise<void>;
   refreshData: () => Promise<void>;
 }
@@ -389,8 +389,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await fetchAllData();
   }, [fetchAllData]);
 
-  const logout = useCallback(() => {
-    clearToken();
+  const logout = useCallback(async () => {
+    // Invalidate the token server-side first. Local cleanup must happen even
+    // if the request fails, so a dead API can never trap the user in the UI.
+    try {
+      await authApi.logout();
+    } catch (error) {
+      console.error('Logout Error:', error);
+    } finally {
+      clearToken();
+    }
     setUser(null);
     setWallets([]);
     setCategories([]);

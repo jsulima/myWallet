@@ -96,7 +96,7 @@ React + TypeScript SPA for personal finance management. It talks to the [myWalle
 - `src/app/context/AppContext.tsx` — one `AppProvider` exposing domain contexts: `AuthContext`, `WalletContext`, `CategoryContext`, `TransactionContext`, `SavingsContext`, `CreditContext`, `BudgetContext`, `SubscriptionContext`, `PlannedExpenseContext`. Data is refetched after mutations via `refreshAllData`.
 - `src/app/routes.tsx` — lazy-loaded routes wrapped in `ProtectedRoute`.
 - `src/main.tsx` — mounts the app, `i18n` and `AppProvider`.
-- Login stores the JWT in `localStorage`; logout is client-side only (the token is removed, not revoked).
+- Login stores the JWT in `localStorage`; logout calls `POST /auth/logout` first (server increments `tokenVersion`), then removes the local token even if that request fails.
 
 ## Project Structure
 

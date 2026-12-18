@@ -26,8 +26,8 @@ export default function Layout({ children }: LayoutProps) {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 

@@ -63,6 +63,8 @@ export const authApi = {
       body: JSON.stringify(data),
     }),
 
+  logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
+
   getMe: () => request<any>('/auth/me'),
 
   updateProfile: (data: { language?: string }) =>
